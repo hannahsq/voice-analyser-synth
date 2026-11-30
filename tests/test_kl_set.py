@@ -3,8 +3,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from vocal_analysis.synth import kl_set
-from vocal_analysis.synth.sampler import SynthConfig, generate
+from vocal_synth.synth import kl_set
+from vocal_synth.synth.sampler import SynthConfig, generate
 
 
 @pytest.mark.slow

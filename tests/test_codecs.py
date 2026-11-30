@@ -5,8 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from vocal_analysis.synth import codecs
-from vocal_analysis.synth.channel import ChannelConfig, augment
+from vocal_synth.synth import codecs
+from vocal_synth.synth.channel import ChannelConfig, augment
 
 pytestmark = pytest.mark.skipif(not codecs.available(), reason="ffmpeg not installed")
 FS = 16000

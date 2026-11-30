@@ -1,8 +1,8 @@
 import numpy as np
 
-from vocal_analysis.synth import coupling, tube
-from vocal_analysis.synth.sampler import SynthConfig, generate
-from vocal_analysis.synth.voice import CTRL, FS, Trajectories, synthesize
+from vocal_synth.synth import coupling, tube
+from vocal_synth.synth.sampler import SynthConfig, generate
+from vocal_synth.synth.voice import CTRL, FS, Trajectories, synthesize
 
 
 def test_static_opening_matches_barney_et_al():

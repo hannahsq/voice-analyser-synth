@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from vocal_analysis.synth import filters as F
-from vocal_analysis.synth import tube as T
-from vocal_analysis.synth.sampler import SynthConfig, generate
+from vocal_synth.synth import filters as F
+from vocal_synth.synth import tube as T
+from vocal_synth.synth.sampler import SynthConfig, generate
 
 C = T.C_CM_S
 
@@ -184,7 +184,7 @@ def test_poles_survive_a_frequency_crossing():
 
 def test_pb_fitted_vowels_reproduce_peterson_barney():
     """D-022: the re-fitted targets give PB's male F1/F2 through the lossy tube (i and u at the model's limits)."""
-    from vocal_analysis.synth.tract import PB_MALE
+    from vocal_synth.synth.tract import PB_MALE
 
     for k, (q1, q2) in T.PB_FIT_VOWELS.items():
         if k not in PB_MALE:
@@ -207,7 +207,7 @@ def test_conversational_vowel_sampler_weights_and_coverage_centre():
 
 
 def test_population_lengths_and_fixed_bandwidth_f0():
-    from vocal_analysis.synth.sampler import _population_length
+    from vocal_synth.synth.sampler import _population_length
 
     rng = np.random.default_rng(1)
     draws = [_population_length(rng) for _ in range(20000)]
@@ -225,7 +225,7 @@ def test_population_lengths_and_fixed_bandwidth_f0():
 def test_group_vowel_targets_match_pb_and_interpolate_smoothly():
     """D-022: women's and children's targets give PB Table II through the tube at their mean lengths (the open front
     corner within 7 %), and interpolation between groups stays between their formants."""
-    from vocal_analysis.synth.tract import PB_CHILDREN, PB_WOMEN, pb_table_for_length
+    from vocal_synth.synth.tract import PB_CHILDREN, PB_WOMEN, pb_table_for_length
 
     keys = ["i", "I", "E", "ae", "A", "O", "U", "u", "V"]
     for L, table in ((15.6, PB_WOMEN), (12.95, PB_CHILDREN)):

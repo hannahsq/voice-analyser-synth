@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vocal-synth"
+dynamic = ["version"]
+description = "Voice synthesisers with exact labels (cascade, interactive tube, KL), a channel model, and an analysis-resynthesis render path"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "numba>=0.60",  # the tube, KL and filter kernels
+    "soundfile>=0.12",
+    "av>=19.0.2",  # in-process codecs for the channel model (synth/codecs.py)
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.dynamic]
+version = {attr = "vocal_synth.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["vocal_synth*"]
+
+[tool.setuptools.package-data]
+"vocal_synth.synth" = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: over ~10 s on its own; the default run includes it, -m \"not slow\" is the quick loop"]

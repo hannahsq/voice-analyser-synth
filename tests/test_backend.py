@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 
-from vocal_analysis.backend import corrections, harmonics, slope, vtl
-from vocal_analysis.synth import filters as F
-from vocal_analysis.synth import glottal as G
-from vocal_analysis.synth.sampler import SynthConfig, generate
-from vocal_analysis.synth.voice import Trajectories, synthesize
+from vocal_synth.backend import corrections, harmonics, slope, vtl
+from vocal_synth.synth import filters as F
+from vocal_synth.synth import glottal as G
+from vocal_synth.synth.sampler import SynthConfig, generate
+from vocal_synth.synth.voice import Trajectories, synthesize
 
 FS = 16000
 PF = np.array([550.0, 1650.0, 2600.0, 3500.0, 4400.0, 5300.0])
