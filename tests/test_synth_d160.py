@@ -6,8 +6,8 @@ import dataclasses
 import numpy as np
 import pytest
 
-from vocal_synth.synth import glottal
-from vocal_synth.synth.sampler import SynthConfig, generate
+from voice_analyser_synth.synth import glottal
+from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
 
 def test_lf_refactor_matches_line():

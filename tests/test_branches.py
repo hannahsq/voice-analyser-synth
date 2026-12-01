@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from vocal_synth.synth import branches as br
-from vocal_synth.synth import kl, tube
+from voice_analyser_synth.synth import branches as br
+from voice_analyser_synth.synth import kl, tube
 
 DX = kl.section_length()
 

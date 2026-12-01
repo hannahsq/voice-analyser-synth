@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from vocal_synth.synth import interactive as it
-from vocal_synth.synth import tube
-from vocal_synth.synth.coupling import Glottis
+from voice_analyser_synth.synth import interactive as it
+from voice_analyser_synth.synth import tube
+from voice_analyser_synth.synth.coupling import Glottis
 
 FS = 16000
 
@@ -106,7 +106,7 @@ def test_area_pulse_source_is_lf_like_with_a_gap(resp, gap):
 
 
 def test_sampler_interactive_clips():
-    from vocal_synth.synth.sampler import SynthConfig, generate
+    from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
     cfg = SynthConfig(p_tube=1.0, p_interactive=1.0, p_subglottal=0.0, duration_s=(1.0, 1.0))
     a, b = generate(3, cfg, 5), generate(3, cfg, 5)
@@ -133,7 +133,7 @@ def test_sampler_interactive_clips():
 
 
 def test_lf_area_pulse_gives_lf_flow_without_feedback():
-    from vocal_synth.synth.coupling import Glottis
+    from voice_analyser_synth.synth.coupling import Glottis
 
     fs, f0 = 16000, 125.0
     g = Glottis(0.12, -0.1, 1.4, 0.3, 8000.0, 1.0)
@@ -153,7 +153,7 @@ def test_lf_area_pulse_gives_lf_flow_without_feedback():
 def test_sampler_lf_pulse_option_crosses_pulse_and_feedback():
     from dataclasses import replace
 
-    from vocal_synth.synth.sampler import SynthConfig, generate
+    from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
     cfg = replace(SynthConfig(), p_interactive=1.0, p_interactive_coupled=0.5, p_lf_pulse=0.5)
     seen = set()
@@ -186,7 +186,7 @@ def test_closure_sharpness():
 def test_sampler_closure_option():
     from dataclasses import replace
 
-    from vocal_synth.synth.sampler import SynthConfig, generate
+    from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
     base = replace(SynthConfig(), p_interactive=1.0, p_interactive_coupled=0.5)
     a = generate(4, base, 2)
@@ -202,7 +202,7 @@ def _harmonics_db(a):  # the area derivative over 3 cycles: harmonic k at bin 3k
 
 
 def test_return_phase():
-    from vocal_synth.synth.glottal import open_phase
+    from voice_analyser_synth.synth.glottal import open_phase
 
     cyc = np.linspace(0.0, 3.0, 6000, endpoint=False)
     fr = cyc % 1.0
@@ -228,7 +228,7 @@ def test_return_phase():
 def test_sampler_return_option():
     from dataclasses import replace
 
-    from vocal_synth.synth.sampler import SynthConfig, generate
+    from voice_analyser_synth.synth.sampler import SynthConfig, generate
 
     base = replace(SynthConfig(), p_interactive=1.0, p_interactive_coupled=0.5)
     off, on = [], []

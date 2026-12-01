@@ -35,11 +35,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from vocal_synth.synth import channel as channel_mod
-from vocal_synth.synth import kl_set, sampler
-from vocal_synth.synth.channel import ChannelConfig
-from vocal_synth.synth.sampler import SynthConfig
-from vocal_synth.synth.shards import INT16_SCALE
+from voice_analyser_synth.synth import channel as channel_mod
+from voice_analyser_synth.synth import kl_set, sampler
+from voice_analyser_synth.synth.channel import ChannelConfig
+from voice_analyser_synth.synth.sampler import SynthConfig
+from voice_analyser_synth.synth.shards import INT16_SCALE
 
 MANIFEST = Path(__file__).with_name("data") / "synth_golden.json"
 FORMAT = 1

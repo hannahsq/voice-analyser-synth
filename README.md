@@ -1,4 +1,4 @@
-# vocal-synth
+# voice-analyser-synth
 
 Procedural voice synthesis with exact labels: f0, voicing, formants F1-F4 with bandwidths, and source parameters, from
 three synthesisers:
@@ -28,8 +28,8 @@ labels and the metadata.
     pip install -e ".[dev]"
     python -m pytest -q
 
-Packages: `vocal_synth.synth` (the synthesisers, sampler, channel, codecs, shards), `vocal_synth.resynth` (inverse
-filtering, track smoothing and perturbation, rendering) and `vocal_synth.backend` (harmonic amplitudes, formant
+Packages: `voice_analyser_synth.synth` (the synthesisers, sampler, channel, codecs, shards), `voice_analyser_synth.resynth` (inverse
+filtering, track smoothing and perturbation, rendering) and `voice_analyser_synth.backend` (harmonic amplitudes, formant
 corrections, slope, VTL).
 
 ## Licence

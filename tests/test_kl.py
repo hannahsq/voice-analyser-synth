@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from vocal_synth.synth import kl, tube
+from voice_analyser_synth.synth import kl, tube
 
 
 def _lossless_ir(n: int, m: int = 1 << 14) -> np.ndarray:
