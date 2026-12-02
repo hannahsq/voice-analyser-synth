@@ -18,6 +18,18 @@ Differences from the interactive tube clips:
   with the port open the oral roots followed as it opens), at quarter-step keyframes along the articulatory path,
   interpolated in log frequency as `sampler._interactive_tract` does. A formant whose identity is a convention (it
   crossed a nasal pole, `branches.branched_poles`) is NaN in `formants` / `bandwidths` and True in `formants_mixed`.
+
+Nasal murmurs (D-169; p_murmur_target, off by default, drawn from their own generator so a clip without them is
+unchanged): a target becomes a murmur with chance p_murmur_target, its place uniform over murmur_places, its shape
+`murmur.murmur_shape` (a measured /m n ŋ/ anchor blended toward the previous target's vowel, or the next one's for the
+first target, by w uniform up to `murmur.CONTEXT_MAX`), its port log-uniform in murmur_port_cm2. The waveguide then
+closes the oral tract (`kl.render(..., closable=True)`) and only the nostrils radiate. Labels on a closed frame:
+`formants` NaN and `formants_mixed` True (the oral formants' identities are a convention there), and the murmur's own
+labels (`kl.frame_murmurs`, from the nearest quarter-step keyframe): every pole below `kl.LABEL_F_MAX_HZ` with its
+bandwidth and oral energy share, the nostril output's zeros with bandwidths, each zero's nearest pole (an index into
+`murmur_poles`) and whether it is a clear partner. Every frame also gets `closure`, `port_cm2`, the sinus resonator's
+zero `sinus_zero_hz` (NaN with the port closed) and the nasal passage's length `nasal_length_cm` (anatomical: every
+frame).
 """
 
 from __future__ import annotations
@@ -26,7 +38,7 @@ from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 
-from . import branches, coupling, interactive, kl, sampler, tract, tube
+from . import branches, coupling, interactive, kl, murmur, sampler, tract, tube
 from .noise import aspiration_component, whisper_component
 from .sampler import N_LABEL_FORMANTS, N_SOURCE_HARMONICS, SynthClip
 from .voice import CTRL, FS, Trajectories
@@ -50,6 +62,10 @@ class KLSetConfig:
     p_larynx: float = 0.3  # per clip: a larynx height change (tube.PG_RANGE, scaled)
     p_lips: float = 0.3  # per clip: a lip protrusion change (tube.PM_RANGE, scaled)
     oversample: int = kl.OVERSAMPLE
+    # D-169: nasal murmur targets (module docstring); 0 leaves every clip as before
+    p_murmur_target: float = 0.0
+    murmur_places: tuple[str, ...] = murmur.PLACES
+    murmur_port_cm2: tuple[float, float] = (0.3, 1.5)  # log-uniform; PROVISIONAL (STH96's sustained nasals: 1.04-1.26)
 
     @property
     def hop_s(self) -> float:
@@ -63,6 +79,44 @@ def _state(p: float, shapes: list, ports: np.ndarray) -> tuple[tube.TubeShape, f
     if j >= len(shapes) - 1 or w <= 0.0:
         return shapes[j], float(ports[j])
     return interactive.blend_shapes(shapes[j], shapes[j + 1], w), float((1 - w) * ports[j] + w * ports[j + 1])
+
+
+
+N_MURMUR_POLES = 16
+N_MURMUR_ZEROS = 4
+
+
+def _murmur_labels(p_frames: np.ndarray, shapes: list, ports: np.ndarray, kf_mur: list, pk: np.ndarray, os: int,
+                   nsect: int, nas: branches.Nasal) -> dict:
+    """Per label frame (D-169): closure from the frame's own state, port opening, and the murmur labels of the nearest
+    keyframe (a closed frame's bracketing keyframes are both closed: a blend with an open shape is open)."""
+    n = len(p_frames)
+    states = [_state(p, shapes, ports) for p in p_frames]
+    areas = kl._controls([s[0] for s in states], os, nsect, True)[0]
+    closure = np.array([branches.closure_section(a) >= 0 for a in areas])
+    port = np.array([s[1] for s in states])
+    out = {
+        "closure": closure, "port_cm2": port,
+        "sinus_zero_hz": np.where(port > branches.PORT_CLOSED_CM2, nas.sinus_hz(), np.nan),
+        "nasal_length_cm": np.full(n, len(nas.areas) * nas.dx),
+        "murmur_poles": np.full((n, N_MURMUR_POLES), np.nan), "murmur_bandwidths": np.full((n, N_MURMUR_POLES), np.nan),
+        "murmur_oral_share": np.full((n, N_MURMUR_POLES), np.nan),
+        "murmur_zeros": np.full((n, N_MURMUR_ZEROS), np.nan), "murmur_zero_bandwidths": np.full((n, N_MURMUR_ZEROS), np.nan),
+        "murmur_zero_partner": np.full((n, N_MURMUR_ZEROS), -1, np.int64),
+        "murmur_zero_clear": np.zeros((n, N_MURMUR_ZEROS), bool),
+    }
+    near = np.minimum(np.round(pk).astype(np.int64), len(kf_mur) - 1)
+    for i in np.flatnonzero(closure):
+        mu = kf_mur[near[i]]
+        if mu is None:  # cannot happen (docstring); left masked if it does
+            continue
+        k, z = min(len(mu.F), N_MURMUR_POLES), min(len(mu.zeros_F), N_MURMUR_ZEROS)
+        out["murmur_poles"][i, :k], out["murmur_bandwidths"][i, :k] = mu.F[:k], mu.B[:k]
+        out["murmur_oral_share"][i, :k] = mu.oral_share[:k]
+        out["murmur_zeros"][i, :z], out["murmur_zero_bandwidths"][i, :z] = mu.zeros_F[:z], mu.zeros_B[:z]
+        out["murmur_zero_partner"][i, :z] = np.where(mu.partner[:z] < k, mu.partner[:z], -1)
+        out["murmur_zero_clear"][i, :z] = mu.partner_clear[:z] & (mu.partner[:z] < k)
+    return out
 
 
 def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_components: bool = False) -> SynthClip:
@@ -86,6 +140,21 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     shapes = [sampler._target_shape(spk, d[2]) for d in drawn]
     ports = np.array([float(np.exp(rng.uniform(*np.log(cfg.port_cm2)))) if rng.random() < cfg.p_nasal_target else 0.0
                       for _ in range(T)])
+    murmurs = []
+    if cfg.p_murmur_target > 0:  # D-169: own generator, so with it off the clip is unchanged
+        g = np.random.default_rng([seed, index, 169, 1])
+        for t in range(T):
+            if g.random() >= cfg.p_murmur_target:
+                continue
+            place = cfg.murmur_places[int(g.integers(len(cfg.murmur_places)))]
+            ctx = t - 1 if t > 0 else min(1, T - 1)
+            w = float(g.uniform(0.0, murmur.CONTEXT_MAX[place]))
+            port = float(np.exp(g.uniform(*np.log(cfg.murmur_port_cm2))))
+            q = (drawn[ctx][2]["q1"], drawn[ctx][2]["q2"])
+            shapes[t] = murmur.murmur_shape(place, spk, q, w, pg, pm)
+            ports[t] = port
+            murmurs.append({"target": t, "place": place, "context_target": ctx, "w": w, "port_cm2": port})
+    closable = bool(murmurs)
     dx = kl.section_length(os)
     nas = branches.nasal(length, dx, rng)
     sub = branches.subglottal(length, dx, rng) if cfg.subglottal else None
@@ -100,8 +169,14 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     kf_f = np.full((n_kf, tract.N_POLES), np.nan)
     kf_b = np.full((n_kf, tract.N_POLES), np.nan)
     kf_m = np.zeros((n_kf, tract.N_POLES), bool)
+    kf_mur: list = [None] * n_kf
     for q in range(n_kf):
         shape, port = _state(q / kps, shapes, ports)
+        if closable:
+            (kf_mur[q],) = kl.frame_murmurs([shape], os, nasal=nas, port_cm=port_cm, port_cm2=port, n_sect=nsect)
+            if kf_mur[q] is not None:
+                kf_m[q] = True  # no oral formants on a closed frame
+                continue
         try:
             (F, B, mixed), = kl.frame_labels([shape], os, nasal=nas, port_cm=port_cm, port_cm2=port, n_sect=nsect)
         except RuntimeError:  # rare: this keyframe's labels stay NaN (masked)
@@ -133,6 +208,8 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     states = [_state(p, shapes, ports) for p in path[ms]]
     common = dict(oversample=os, subglottal=sub, nasal=nas, port_cm=port_cm, port_cm2=np.array([s[1] for s in states]),
                   n_sect=nsect)
+    if closable:
+        common["closable"] = True
     frame_shapes = [s[0] for s in states]
     args = (frame_shapes, src["area"], glottis.pressure, glottis.depth_cm, glottis.length_cm)
     # KL audio is d/dt of the radiated volume velocity; / FS gives the interactive source's per-sample difference
@@ -183,6 +260,8 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
         "length_inst_cm": np.full(len(fi), nsect * dx),  # the waveguide's tube, fixed within the clip
         "formants_mixed": mixed[:, :N_LABEL_FORMANTS],
     }
+    if closable:
+        labels.update(_murmur_labels(path[fi], shapes, ports, kf_mur, pk, os, nsect, nas))
     meta = {
         "index": index, "seed": seed, "fs": FS, "duration_s": len(audio) / FS, "length_cm": length,
         "length_group": v.length_group, "length_from_f0": v.length_from_f0, "contour": v.contour,
@@ -191,7 +270,7 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
         "kl": {"speaker": {k: (x.tolist() if isinstance(x, np.ndarray) else x) for k, x in asdict(spk).items()},
                "targets": [d[2] for d in drawn], "glottis": asdict(glottis), "pulse": "lf" if sq is None else "rosenberg", "area_return": bool(cfg.area_return and sq is not None),
                "area_sq": sq, "pg_cm": pg, "pm_cm": pm, "n_sections": nsect, "oversample": os,
-               "port_cm": port_cm, "port_cm2_targets": ports.tolist(),
+               "port_cm": port_cm, "port_cm2_targets": ports.tolist(), **({"murmurs": murmurs} if murmurs else {}),
                "nasal": {k: (x.tolist() if isinstance(x, np.ndarray) else x) for k, x in asdict(nas).items()},
                "subglottal": None if sub is None else {k: (x.tolist() if isinstance(x, np.ndarray) else x)
                                                        for k, x in asdict(sub).items()}},

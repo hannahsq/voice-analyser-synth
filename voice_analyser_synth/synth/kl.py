@@ -22,6 +22,11 @@ lip radiation is `tube._radiation`'s piston load as a first-order reflection fil
 between 10 ms control frames. The output is the radiated pressure's shape, d/dt of the lip volume velocity,
 decimated to 16 kHz.
 
+Oral closures (D-169; `closable=True`, off by default): sections whose area is at most `branches.CLOSED_CM2` get an
+admittance of exactly zero instead of the 1e-3 cm^2 floor, so the junctions beside them reflect fully (a rigid wall;
+a junction with no open side holds zero pressure). With the port open this is a nasal murmur: the oral cavity behind
+the closure is a side branch and the nostrils radiate (`frame_murmurs` labels it). The glottal end section can't close.
+
 Labels (`frame_poles`): each control frame's closed-glottis resonances, measured from this waveguide itself (its
 impulse response with the glottis rigid, FFT, then the poles of U_lips / U_glottis by vector fitting), so they are
 exact for what is rendered, discretisation and loss model included. F2-F4 agree with `tube.poles` of the same
@@ -36,7 +41,8 @@ from numba import njit
 from scipy.signal import resample_poly
 
 from . import tube
-from .branches import PORT_CLOSED_CM2, Nasal, Subglottal, branched_poles, port_junction
+from .branches import (CLOSED_CM2, PORT_CLOSED_CM2, Murmur, Nasal, Subglottal, branched_poles, closure_section,
+                       murmur_poles, port_junction)
 from .interactive import KT
 from .tube import C_CM_S, ETA, LAMBDA_OVER_CP, MU, RHO, WALL_B, WALL_K, WALL_M, TubeShape, _radiation
 
@@ -220,10 +226,12 @@ def _run(areas, loss_g, loss_z, loss_p, lip, step, ag, p_sub, kv, wall, dt, dx, 
                 uw = wv[i] * 2.0 * np.sqrt(np.pi * 0.5 * (a[i] + a[i + 1])) * dx
             if has_n and i == nj:  # the velopharyngeal port
                 yn = an[0] / rc
-                p = (2.0 * (yi * fw[i] + yj * bw[i + 1] + yn * gb[0]) - uw) / (yi + yj + yn)
+                den = yi + yj + yn
+                p = (2.0 * (yi * fw[i] + yj * bw[i + 1] + yn * gb[0]) - uw) / den if den > 0.0 else 0.0
                 ngf[0] = _loss(p - gb[0], c, 0, 0, n_g, n_z, loss_p, gsx, gsy)
             else:
-                p = (2.0 * (yi * fw[i] + yj * bw[i + 1]) - uw) / (yi + yj)
+                den = yi + yj
+                p = (2.0 * (yi * fw[i] + yj * bw[i + 1]) - uw) / den if den > 0.0 else 0.0  # 0: both sides closed
             if use_wall:  # m dv/dt = P - b v - k x per unit area (semi-implicit Euler)
                 wv[i] += dt * (p - wb * wv[i] - wk * wx[i]) / wm
                 wx[i] += dt * wv[i]
@@ -274,10 +282,11 @@ def n_sections(shapes: list[TubeShape], oversample: int = OVERSAMPLE) -> int:
     return max(2, int(round(np.mean([s.length_cm for s in shapes]) / section_length(oversample))))
 
 
-def _controls(shapes: list[TubeShape], oversample: int, n: int | None = None
+def _controls(shapes: list[TubeShape], oversample: int, n: int | None = None, closable: bool = False
               ) -> tuple[np.ndarray, tuple, np.ndarray, float]:
     """Per control frame: areas on a common section count n (default `n_sections`), loss filters
-    (`_loss_filters`), lip filters."""
+    (`_loss_filters`), lip filters. Areas are floored at 1e-3 cm^2; closable: sections at or below CLOSED_CM2 are set
+    to exactly 0 instead (their loss and lip filters still use the floor; no wave reaches them)."""
     dx = section_length(oversample)
     n = n or n_sections(shapes, oversample)
     areas = np.empty((len(shapes), n))
@@ -286,9 +295,14 @@ def _controls(shapes: list[TubeShape], oversample: int, n: int | None = None
     for c, s in enumerate(shapes):
         ua = uniform_areas(s, oversample)
         areas[c] = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(ua)), ua) if len(ua) != n else ua
+        shut = areas[c] <= CLOSED_CM2 if closable else None
         areas[c] = np.maximum(areas[c], 1e-3)
         eps[c] = _loss_eps(areas[c], s.perimeter_factor, dx)
         lip[c] = _lip_filter(areas[c, -1], FS * oversample)
+        if closable:
+            if shut[0]:
+                raise ValueError("the glottal end section can't close")
+            areas[c, shut] = 0.0
     return areas, _loss_filters(eps, oversample), lip, n * dx
 
 
@@ -329,7 +343,7 @@ def _nasal_args(nas: Nasal | None, nj: int, port_cm2: np.ndarray | None, n_ctrl:
 def render(shapes: list[TubeShape], ag_cm2: np.ndarray, pressure: float, glottis_depth_cm: float, glottis_length_cm: float,
            oversample: int = OVERSAMPLE, walls: bool = True, coupled: bool = True, subglottal: Subglottal | None = None,
            nasal: Nasal | None = None, port_cm: float | None = None, port_cm2: np.ndarray | float = 0.0,
-           n_sect: int | None = None, flow: np.ndarray | None = None) -> dict:
+           n_sect: int | None = None, flow: np.ndarray | None = None, closable: bool = False) -> dict:
     """Synthesise through the waveguide. shapes: one TubeShape per HOP frame (areas move linearly between them);
     ag_cm2: glottal area per sample at FS; pressure: subglottal (lung) pressure, dyn/cm^2; coupled False: no feedback
     from the tract into the flow (the subglottal system is then unused). subglottal: a `branches.Subglottal` below the
@@ -338,8 +352,9 @@ def render(shapes: list[TubeShape], ag_cm2: np.ndarray, pressure: float, glottis
     volume velocity, unnormalised), `ug` (glottal volume velocity), the tube's `length_cm` and the port's junction `nj`
     (-1 without a nose). n_sect: the section count (default `n_sections`). flow: a prescribed glottal volume velocity
     per sample (cm^3/s) through a rigid glottis instead of the flow from ag_cm2 (aspiration and whisper sources).
+    closable: oral closures (module docstring; D-169).
     """
-    areas, loss, lip, length = _controls(shapes, oversample, n_sect)
+    areas, loss, lip, length = _controls(shapes, oversample, n_sect, closable)
     fs_in = FS * oversample
     m = len(ag_cm2) * oversample
     ag = np.interp(np.arange(m) / fs_in, np.arange(len(ag_cm2)) / FS, ag_cm2 if flow is None else flow)
@@ -396,14 +411,15 @@ def _vector_fit(h: np.ndarray, f: np.ndarray, seed_f: np.ndarray, seed_b: np.nda
 
 def frame_poles(shapes: list[TubeShape], oversample: int = OVERSAMPLE, walls: bool = True, n_ir: int = LABEL_IR_SAMPLES,
                 f_max_hz: float = LABEL_F_MAX_HZ, nasal: Nasal | None = None, port_cm: float | None = None,
-                port_cm2: np.ndarray | float = 0.0, n_sect: int | None = None) -> list[tuple[np.ndarray, np.ndarray]]:
+                port_cm2: np.ndarray | float = 0.0, n_sect: int | None = None, closable: bool = False
+                ) -> list[tuple[np.ndarray, np.ndarray]]:
     """Closed-glottis resonances (F, B per frame, Hz) of the waveguide as `render` builds it: the impulse response of
     (U_lips + U_nostrils) / U_glottis with the glottis rigid and the frame's shape held, FFT, `_vector_fit` seeded by
     the continuous model of the same discretised tube (`tube.poles`; with the port open, every pole of
     `branches.branched_poles`, oral and nasal), so close pairs stay apart and none is missed. With the port open
     this returns all poles, unnumbered: the scoring labels are `frame_labels`. Frames with the same areas share one
-    computation."""
-    areas, loss, lip, _ = _controls(shapes, oversample, n_sect)
+    computation. closable: a closed frame with the port open is seeded by `branches.murmur_poles`."""
+    areas, loss, lip, _ = _controls(shapes, oversample, n_sect, closable)
     fs_in = FS * oversample
     dx = section_length(oversample)
     wall = np.array([WALL_M, WALL_B, WALL_K, 1.0 if walls else 0.0])
@@ -421,7 +437,12 @@ def frame_poles(shapes: list[TubeShape], oversample: int = OVERSAMPLE, walls: bo
                             np.r_[1.0, np.zeros(n_ir - 1)], 0.0, 0.0, wall, 1.0 / fs_in, dx, True, True,
                             *_sub_args(None, oversample), *na)
             oral = TubeShape(areas[c], np.full(len(areas[c]), dx), shapes[c].perimeter_factor)
-            if nasal is not None and port > PORT_CLOSED_CM2:
+            if closable and closure_section(areas[c]) >= 0:
+                if nasal is None or port <= PORT_CLOSED_CM2:
+                    raise ValueError("a closed frame radiates only through an open port")
+                mu = murmur_poles(oral, nj, port, nasal, f_max_hz + SEED_MARGIN_HZ)
+                seed_f, seed_b = mu.F, mu.B
+            elif nasal is not None and port > PORT_CLOSED_CM2:
                 fo, bo, fn, bn, _ = branched_poles(oral, nj, port, nasal, f_max_hz + SEED_MARGIN_HZ)
                 seed_f, seed_b = np.r_[fo, fn], np.r_[bo, bn]
             else:
@@ -434,12 +455,14 @@ def frame_poles(shapes: list[TubeShape], oversample: int = OVERSAMPLE, walls: bo
 
 def frame_labels(shapes: list[TubeShape], oversample: int = OVERSAMPLE, f_max_hz: float = LABEL_F_MAX_HZ,
                  nasal: Nasal | None = None, port_cm: float | None = None, port_cm2: np.ndarray | float = 0.0,
-                 n_sect: int | None = None) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+                 n_sect: int | None = None, closable: bool = False) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """Scoring labels per frame (`docs/considering.md`): F, B of the oral formants by the training definition,
     `tube.poles` of the same discretised tube, and with the port open `branches.branched_poles` (the oral roots
     followed as the port opens; the nose's own poles are not numbered), plus `mixed` per formant (an avoided crossing
-    with a nasal pole: mask that label). The waveguide's measured poles (`frame_poles`) are the consistency check."""
-    areas, _, _, _ = _controls(shapes, oversample, n_sect)
+    with a nasal pole: mask that label). The waveguide's measured poles (`frame_poles`) are the consistency check.
+    closable: a frame with the oral tract closed has no oral formants (empty arrays: in a murmur their identities are
+    a convention about half the time, D-169); its labels are `frame_murmurs`."""
+    areas, _, _, _ = _controls(shapes, oversample, n_sect, closable)
     dx = section_length(oversample)
     nj = -1 if nasal is None else port_junction(port_cm, areas.shape[1], dx)
     port = np.broadcast_to(np.asarray(port_cm2, float), (len(shapes),))
@@ -449,11 +472,37 @@ def frame_labels(shapes: list[TubeShape], oversample: int = OVERSAMPLE, f_max_hz
         key = (areas[c].tobytes(), p)
         if key not in cache:
             oral = TubeShape(areas[c], np.full(len(areas[c]), dx), shapes[c].perimeter_factor)
-            if nasal is not None and p > PORT_CLOSED_CM2:
+            if closable and closure_section(areas[c]) >= 0:
+                F, B, mixed = np.zeros(0), np.zeros(0), np.zeros(0, bool)
+            elif nasal is not None and p > PORT_CLOSED_CM2:
                 F, B, _, _, mixed = branched_poles(oral, nj, p, nasal, f_max_hz)
             else:
                 F, B = tube.poles(oral, f_max_hz)
                 mixed = np.zeros(len(F), bool)
             cache[key] = (F, B, mixed)
+        out.append(cache[key])
+    return out
+
+
+def frame_murmurs(shapes: list[TubeShape], oversample: int = OVERSAMPLE, f_max_hz: float = LABEL_F_MAX_HZ,
+                  nasal: Nasal | None = None, port_cm: float | None = None, port_cm2: np.ndarray | float = 0.0,
+                  n_sect: int | None = None) -> list[Murmur | None]:
+    """Murmur labels per frame (D-169): `branches.murmur_poles` on the waveguide's own discretised tube for frames whose
+    oral tract is closed (`render(..., closable=True)`) with the port open; None for open frames."""
+    areas, _, _, _ = _controls(shapes, oversample, n_sect, True)
+    dx = section_length(oversample)
+    nj = -1 if nasal is None else port_junction(port_cm, areas.shape[1], dx)
+    port = np.broadcast_to(np.asarray(port_cm2, float), (len(shapes),))
+    out, cache = [], {}
+    for c in range(len(shapes)):
+        if closure_section(areas[c]) < 0:
+            out.append(None)
+            continue
+        if nasal is None or port[c] <= PORT_CLOSED_CM2:
+            raise ValueError("a closed frame radiates only through an open port")
+        key = (areas[c].tobytes(), float(port[c]))
+        if key not in cache:
+            oral = TubeShape(areas[c], np.full(len(areas[c]), dx), shapes[c].perimeter_factor)
+            cache[key] = murmur_poles(oral, nj, float(port[c]), nasal, f_max_hz)
         out.append(cache[key])
     return out

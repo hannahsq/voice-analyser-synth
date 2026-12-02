@@ -391,6 +391,44 @@
    "n": 24000,
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
   },
+  "kl_murmur": {
+   "audio": "323d583d406ec99e0b954147be84170720f7ccab8ff6a698028c9760a1087a03",
+   "components": {
+    "aspiration": "da48bf7b9c997b542536c657697f955c60e07323414e05a274f2a96b56c968cd",
+    "cycles": "909414cdec29fe9c2074ad4b1196b2a357f0641da33651ab3aabb5db9a9392ef",
+    "total": "92029fabc150959326b59d4254e4cb84f45e25edbfe1a336addce3682c0f3ea3",
+    "voiced": "7c25c14bd8fdbb2a2df17354c92ab9f013bc260ad53ec1c18f3b26411bdabd8b",
+    "whisper": "b975bbc8417f73badcea639cfa52c96c1e66bec7d1eec3c83d3f0d963a19991e"
+   },
+   "labels": {
+    "bandwidths": "a2b51429be1dfd172e2d95c7783850c7e3603d69b92cffc763adf357ff936a26",
+    "closure": "bcbfe6b4457b7ed08ef6f7b402a7a30c24d34c7aeec0a94584f08bc4ce2c33fa",
+    "f0": "229118a4e5e235e058a4846657d7bc77e5e56a90db9cb3ace9782d108301a3a7",
+    "formants": "556d47041e82bbea8e0ccac7adfd74497230696829282a9a2d8ff4f049e553fa",
+    "formants_mixed": "20417e86909ac89a88d84e199db92b003b18e590a3d7eba24d3a64caf3e0e42a",
+    "length_cm": "fb4da733605e1177df7959feda276e7ad54851b5e866489b9b21bb257868d6b8",
+    "length_inst_cm": "ea0c212181c4c1a83f4d9f8fcc18dbe91a5fd9f399dc055d5f049e4c9a001a92",
+    "murmur_bandwidths": "cc217ed7e4109355a5332e2d2c31cda79737f6cb3511018f34b4fd2a04cc0c90",
+    "murmur_oral_share": "b9ad7fb2cd14008140e18d02e0118c4346b6ea50fbe35b3141dfa124ffb10ffb",
+    "murmur_poles": "a5f4ea11bcdf0097696de75efed49afa62590f472ad75d333f93424c356a4e2e",
+    "murmur_zero_bandwidths": "1169b8cab7d5e00833db7699ee92b51ce7aa14e301972ec506c0b8793edfa509",
+    "murmur_zero_clear": "298e07a13275bff6fb236395fc471f4a31ed1ac04563589fde2569fc49e28c5b",
+    "murmur_zero_partner": "9fd6535de85e2a911ed1341b1d890e53af8c2628890706aaad61fb158bad483e",
+    "murmur_zeros": "a67238d3bc83c9ee22e548bca7188220b703d4a5c666ef8c8252e81479a9491c",
+    "nasal_length_cm": "057567750586af3b5092aa1e450a075cc7bd10fa1be22643f09f3e4856597ce0",
+    "port_cm2": "5c6db5cea89a5ecdc58186b6e606da59eea662a87e16206c901e59e7f6ddf215",
+    "rd": "8381c738aed96ca59ec9112ee2eff796a27a486e3092d3c105fa2a9ae8881b3a",
+    "sinus_zero_hz": "5ab18db21a18b68ecfb5d3f5c2c3551970c1bccc046e011aaa6b4e572e44e00e",
+    "sonorant": "54a5f7ea1a16cf72aadc75ec34d6f5573a3c9ddf80b414cfbbca1e72b7d2b296",
+    "source_h_db": "98d0fbb5201db07735f96ae865d860cfc6abaf5f1848c808a8ec7bf9c0a9c6e3",
+    "t": "46a256635326beb6936ea4f4033907115c25e84991185a67c68b0742f6e50728",
+    "voiced": "a96c4a195e1827a289aa9e97485fef7a6703a44ac11a91afb88738bd02518a28",
+    "whisper": "5cc7775852253c9c48ff1584d7e5da3251ab6d1eb91b59bca2fd02a0a48b950a"
+   },
+   "meta": "7c9df7fa818c75ea022671957936d2e89f848171017820bc805e170f5749f60d",
+   "n": 24000,
+   "reason": "D-169: new case kl_murmur (nasal murmur targets in the KL waveguide); every existing case unchanged"
+  },
   "tube_articulation": {
    "audio": "12bccab66903189821f89bb1e050510c4c5f85fa65fb3dd8e5639723dfd566db",
    "components": {
@@ -544,7 +582,7 @@
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
   }
  },
- "commit": "b074882",
+ "commit": "9cdd8f6",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -572,7 +610,12 @@
    "commit": "b074882",
    "date": "2026-11-01",
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+  },
+  {
+   "commit": "9cdd8f6",
+   "date": "2026-12-02",
+   "reason": "D-169: new case kl_murmur (nasal murmur targets in the KL waveguide); every existing case unchanged"
   }
  ],
- "written": "2026-11-01"
+ "written": "2026-12-02"
 }

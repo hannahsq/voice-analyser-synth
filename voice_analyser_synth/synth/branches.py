@@ -367,3 +367,115 @@ def branched_poles(oral: TubeShape, j: int, port_cm2: float, nas: Nasal, f_max_h
     fn = F[no:]
     keep_o, keep_n = F[:no] <= f_max_hz, fn <= f_max_hz
     return F[:no][keep_o], B[:no][keep_o], fn[keep_n], B[no:][keep_n], mixed[keep_o]
+
+
+# ----------------------------------------------------------------------------- nasal murmurs (D-169)
+
+CLOSED_CM2 = 1e-9  # an oral section this small is closed (`kl.render(..., closable=True)`)
+MURMUR_MIN_POLE_HZ = 100.0  # the closed tract's wall mode (about 20-40 Hz) is real but far below any f0
+PARTNER_CENTS = 300.0  # a zero's nearest pole is its clear partner within this, with the next at least twice as far
+
+
+@dataclass
+class Murmur:
+    """A nasal murmur's labels (`murmur_poles`): every pole of the coupled system (glottis closed), each one's share of
+    energy in the oral tract; the nostril output's zeros from the closed oral side branch, each with its nearest pole
+    and whether that partner is clear; the sinus resonator's zero; the first closed oral section."""
+
+    F: np.ndarray
+    B: np.ndarray
+    oral_share: np.ndarray
+    zeros_F: np.ndarray
+    zeros_B: np.ndarray
+    partner: np.ndarray  # index into F of each zero's nearest pole
+    partner_clear: np.ndarray
+    sinus_F: float
+    sinus_B: float
+    closure: int
+
+
+def closure_section(areas: np.ndarray) -> int:
+    """The first closed section (area <= CLOSED_CM2), or -1."""
+    c = np.flatnonzero(np.asarray(areas) <= CLOSED_CM2)
+    return int(c[0]) if len(c) else -1
+
+
+def _grid_roots(fun, f_max_hz: float, bws: tuple = (60.0, 200.0, 500.0), f_min_hz: float = 20.0,
+                grid_hz: float = 2.0) -> np.ndarray:
+    """Complex roots of an entire function below f_max_hz: minima of |fun| along lines of fixed bandwidth, each refined
+    by Newton's method; duplicates within 1 Hz dropped. Sorted by frequency."""
+    f = np.arange(f_min_hz, f_max_hz + 400.0, grid_hz)
+    out: list[complex] = []
+    for b in bws:
+        z = -np.pi * b + 2j * np.pi * f
+        q = np.abs(fun(z))
+        idx = np.nonzero((q[1:-1] < q[:-2]) & (q[1:-1] < q[2:]))[0] + 1
+        for s0 in z[idx]:
+            try:
+                r = _newton(fun, np.array([s0]), 1e-4)[0]
+            except (RuntimeError, FloatingPointError, ZeroDivisionError):
+                continue
+            if (np.isfinite(r) and r.real < 0 and f_min_hz < r.imag / (2 * np.pi) <= f_max_hz
+                    and all(abs(r - o) > 2 * np.pi * 1.0 for o in out)):
+                out.append(complex(r))
+    return np.array(sorted(out, key=lambda r: r.imag), complex)
+
+
+def murmur_poles(oral: TubeShape, j: int, port_cm2: float, nas: Nasal, f_max_hz: float = 5000.0) -> Murmur:
+    """Labels of a nasal murmur: the oral tract (uniform sections, glottis closed) closed at its first section of area
+    <= CLOSED_CM2, which must lie above the port junction j with at least one open section between, the nose joined at
+    j through a port of port_cm2. The closed oral cavity is a side branch: the coupled system's poles are the roots of
+    Cl Ah + Dl (Ch + Y Ah) (lo: glottis to the junction, hi: junction to the closure, Y the nasal input admittance),
+    and the nostril output U_n / U_g has zeros where the side branch's input impedance Ah / Ch vanishes (Ah = 0) and
+    where the sinus shunt's impedance does. Sections in front of the closure are cut off and play no part."""
+    k0 = closure_section(oral.areas)
+    if k0 < 0:
+        raise ValueError("murmur_poles needs a closed oral section")
+    if k0 <= j + 1:
+        raise ValueError("the closure must lie above the port with an open section between (else nothing radiates)")
+    if port_cm2 <= PORT_CLOSED_CM2:
+        raise ValueError("a murmur needs the port open")
+    tr = TubeShape(oral.areas[:k0], oral.lengths[:k0], oral.perimeter_factor)
+    lo = TubeShape(tr.areas[: j + 1], tr.lengths[: j + 1], tr.perimeter_factor)
+    hi = TubeShape(tr.areas[j + 1:], tr.lengths[j + 1:], tr.perimeter_factor)
+
+    def char(s):
+        _, _, Cl, Dl = chain_matrix(s, lo)
+        Ah, _, Ch, _ = chain_matrix(s, hi)
+        num, den = _nasal_load(s, nas, port_cm2, 1.0)
+        return Cl * Ah * den + Dl * (Ch * den + num * Ah)  # x den: entire, no new roots
+
+    P = _grid_roots(char, f_max_hz)
+    P = P[P.imag / (2 * np.pi) >= MURMUR_MIN_POLE_HZ]
+    Z = _grid_roots(lambda s: chain_matrix(s, hi)[0], f_max_hz)
+    share = np.array([mode(z, tr, j, port_cm2, nas)[0] for z in P])
+    F, B = P.imag / (2 * np.pi), -P.real / np.pi
+    zF, zB = Z.imag / (2 * np.pi), -Z.real / np.pi
+    partner = np.zeros(len(zF), int)
+    clear = np.zeros(len(zF), bool)
+    for i, z in enumerate(zF):
+        if not len(F):
+            partner[i] = -1
+            continue
+        c = np.abs(1200 * np.log2(F / z))
+        o = np.argsort(c)
+        partner[i] = o[0]
+        clear[i] = c[o[0]] < PARTNER_CENTS and (len(o) < 2 or c[o[1]] >= 2 * c[o[0]])
+    m, r, cinv = nas.helmholtz()
+    sz = np.roots([m, r, cinv])
+    sz = sz[sz.imag > 0][0]
+    return Murmur(F, B, share, zF, zB, partner, clear, float(sz.imag / (2 * np.pi)), float(-sz.real / np.pi), k0)
+
+
+def murmur_transfer(f_hz: np.ndarray, oral: TubeShape, j: int, port_cm2: float, nas: Nasal) -> np.ndarray:
+    """U_nostrils / U_glottis of a murmur in the continuous model (as `murmur_poles`): Ah zh / (Cl Ah den + Dl (Ch den
+    + num Ah)), zh the sinus shunt's impedance (the nasal load is scaled by it)."""
+    k0 = closure_section(oral.areas)
+    s = 2j * np.pi * np.asarray(f_hz, float)
+    lo = TubeShape(oral.areas[: j + 1], oral.lengths[: j + 1], oral.perimeter_factor)
+    hi = TubeShape(oral.areas[j + 1: k0], oral.lengths[j + 1: k0], oral.perimeter_factor)
+    _, _, Cl, Dl = chain_matrix(s, lo)
+    Ah, _, Ch, _ = chain_matrix(s, hi)
+    num, den = _nasal_load(s, nas, port_cm2, 1.0)
+    m, r, cinv = nas.helmholtz()
+    return Ah * (r + s * m + cinv / s) / (Cl * Ah * den + Dl * (Ch * den + num * Ah))

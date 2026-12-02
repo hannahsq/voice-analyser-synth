@@ -101,6 +101,10 @@ CASES = [
          cfg=dict(p_h_onset=1.0, h_amp=(3.0, 3.0)), expect=dict(h_onset=True, components=("whisper",))),
     dict(name="kl_long", engine="kl", index=2, seed=126, cfg=dict(duration_s=(1.5, 1.5)), kl_cfg={},
          expect=dict(components=("voiced", "aspiration"))),
+    # D-169: nasal murmur targets (oral closures, murmur labels), every place
+    dict(name="kl_murmur", engine="kl", index=3, seed=169, cfg=dict(duration_s=(1.5, 1.5)),
+         kl_cfg=dict(p_murmur_target=0.6, murmur_places=("m", "n", "ng"), murmur_port_cm2=(0.3, 1.5)),
+         expect=dict(components=("voiced", "aspiration"))),
 ]
 
 
