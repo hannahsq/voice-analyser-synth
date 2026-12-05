@@ -10,6 +10,16 @@ Coupling (`render`): each sample the glottal area is the smaller of the folds' t
 flow against the arriving waves (as `kl._run` does for a prescribed area); the pressure just below the glottis (the
 trachea's waves) and just above it (the first section's) then drive the folds, stepped by semi-implicit Euler at
 KL's internal rate. `kl._run` is not touched, so nothing that renders KL today changes.
+
+D-184 additions (both off by default, so D-180 to D-183 render as before):
+- Galindo et al. (2017)'s triangular glottis (JSLHR 60, 2452-2471, doi:10.1044/2017_JSLHR-S-16-0412; A17-A34):
+  `pgd_cm`, the posterior glottal distance. Each fold's edge is displaced by PGD/2 * z/L (z = 0 anteriorly); the folds
+  are computed as `n_strips` independent strips along z (pressures per strip by Story & Titze's rule, forces summed,
+  collision per strip, collision damping scaled by the closed fraction). A fixed posterior opening
+  PGO = gamma La cos th (PGD - gamma La sin th), PGD = 2 La sin th (arytenoid displacement 0; La 1.751 cm, gamma 0.2),
+  is added to the area in the flow law.
+- Their turbulent noise (Eq. 1-2): U_n = N_f (Re^2 - Re_c^2) for Re > 1200, added to the glottal flow each sample.
+  `noise` is N_f per internal sample (cm^3/s), made by `galindo_noise`.
 """
 
 from __future__ import annotations
@@ -37,6 +47,10 @@ ZETA = (0.1, 0.6, 0.1)  # lower, upper, body
 ZETA_COL = 0.4  # added to a cover mass in collision (Story & Titze 1995)
 ETA = 100.0  # cm^-2
 ETA_COL, H_COL = 500.0, 3.0
+LA_CM, GAMMA_A = 1.751, 0.2  # Galindo et al. (2017): arytenoid face, its open portion
+RE_C = 1200.0
+NOISE_BOUND = 2.0e-6  # Galindo et al.'s bound, read as cm^3/s (D-184)
+NOISE_FS = 44100.0  # Alzamendi et al. (2022)'s rate, inferred for Galindo et al. (D-184)
 
 
 def passive(eps: float, layer: str) -> float:
@@ -107,6 +121,94 @@ def _areas(p, x1, x2):
     return 2.0 * p[0] * max(p[3] + x1, 0.0), 2.0 * p[0] * max(p[4] + x2, 0.0)
 
 
+def pgo_cm2(pgd_cm: float) -> float:
+    """Galindo et al. (2017) A31-A32 with no arytenoid displacement."""
+    if pgd_cm <= 0.0:
+        return 0.0
+    th = np.arcsin(pgd_cm / (2.0 * LA_CM))
+    return float(GAMMA_A * LA_CM * np.cos(th) * (pgd_cm - GAMMA_A * LA_CM * np.sin(th)))
+
+
+def galindo_noise(n_internal: int, fs_internal: float, seed: int, bound: float = NOISE_BOUND) -> np.ndarray:
+    """N_f: uniform in +-bound, drawn at 44.1 kHz, band-passed 300-3000 Hz (a second-order Butterworth band-pass), then
+    interpolated to the internal rate."""
+    from fractions import Fraction
+
+    from scipy.signal import butter, sosfilt
+
+    fr = Fraction(int(fs_internal), int(NOISE_FS))
+    n_lo = int(np.ceil(n_internal * NOISE_FS / fs_internal)) + 64
+    x = np.random.default_rng(seed).uniform(-bound, bound, n_lo)
+    x = sosfilt(butter(1, [300.0, 3000.0], "bandpass", fs=NOISE_FS, output="sos"), x)
+    return resample_poly(x, fr.numerator, fr.denominator)[:n_internal]
+
+
+@njit(cache=True)
+def _tri_areas(p, x1, x2, pgd, ns):
+    """Summed strip openings (lower, upper), the glottal area (sum of the strips' smaller openings) and the open length."""
+    L = p[0]
+    dz = L / ns
+    s1, s2, g, lo = 0.0, 0.0, 0.0, 0.0
+    for j in range(ns):
+        d = 0.5 * pgd * (j + 0.5) / ns
+        b1 = 2.0 * dz * max(p[3] + x1 + d, 0.0)
+        b2 = 2.0 * dz * max(p[4] + x2 + d, 0.0)
+        s1 += b1
+        s2 += b2
+        m = min(b1, b2)
+        g += m
+        if m > 0.0:
+            lo += dz
+    return s1, s2, g, lo
+
+
+@njit(cache=True)
+def _fold_step_tri(p, s, ps, pi, dt, pgd, ns):
+    """`_fold_step` with Galindo et al.'s triangular glottis: ns strips along the fold, each with its own pressures and
+    collision; equal to `_fold_step` at pgd 0."""
+    L, T, zn, xi01, xi02, m1, m2, M, k1, k2, kc, K, d1, d2, db, dc1, dc2 = (
+        p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], p[15], p[16])
+    x1, x2, xb, v1, v2, vb = s[0], s[1], s[2], s[3], s[4], s[5]
+    dz = L / ns
+    fe1, fe2, fc1, fc2, cl1, cl2 = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+    for j in range(ns):
+        d = 0.5 * pgd * (j + 0.5) / ns
+        c1, c2 = xi01 + x1 + d, xi02 + x2 + d
+        a1, a2 = max(c1, 0.0), max(c2, 0.0)
+        if a1 <= 0.0 and a2 <= 0.0:
+            p1, p2 = 0.0, 0.0
+        elif a1 <= 0.0:
+            p1, p2 = 0.0, pi
+        elif a2 <= 0.0:
+            p1, p2 = ps, 0.0
+        elif a2 < a1:
+            p1, p2 = ps - (ps - pi) * (a2 / a1) ** 2, pi
+        else:
+            p1, p2 = pi, pi
+        fe1 += p1 * dz * zn
+        fe2 += p2 * dz * (T - zn)
+        if c1 < 0.0:
+            fc1 += -H_COL * k1 * (c1 + ETA_COL * c1 * c1 * c1) * (dz / L)
+            cl1 += 1.0
+        if c2 < 0.0:
+            fc2 += -H_COL * k2 * (c2 + ETA_COL * c2 * c2 * c2) * (dz / L)
+            cl2 += 1.0
+    y1, y2 = x1 - xb, x2 - xb
+    fk1 = -k1 * (y1 + ETA * y1 * y1 * y1)
+    fk2 = -k2 * (y2 + ETA * y2 * y2 * y2)
+    fkb = -K * (xb + ETA * xb * xb * xb)
+    fkc = -kc * (x1 - x2)
+    e1 = d1 + dc1 * cl1 / ns
+    e2 = d2 + dc2 * cl2 / ns
+    fd1, fd2, fdb = -e1 * (v1 - vb), -e2 * (v2 - vb), -db * vb
+    s[3] = v1 + dt * (fk1 + fd1 + fkc + fe1 + fc1) / m1
+    s[4] = v2 + dt * (fk2 + fd2 - fkc + fe2 + fc2) / m2
+    s[5] = vb + dt * (fkb + fdb - (fk1 + fd1 + fk2 + fd2)) / M
+    s[0] = x1 + dt * s[3]
+    s[1] = x2 + dt * s[4]
+    s[2] = xb + dt * s[5]
+
+
 @njit(cache=True)
 def _fold_step(p, s, ps, pi, dt):
     """One semi-implicit Euler step of the three masses. s: (x1, x2, xb, v1, v2, vb), changed in place."""
@@ -146,10 +248,11 @@ def _fold_step(p, s, ps, pi, dt):
 
 @njit(cache=True)
 def _run_bc(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, kv, wall, dt, dx,
-            sg_areas, sg_g, sg_z, lung, nj, n_areas, n_g, n_z, n_lip, helm):
+            sg_areas, sg_g, sg_z, lung, nj, n_areas, n_g, n_z, n_lip, helm, gap, noise):
     """`kl._run` (coupled, not impulse) with the glottal area from the folds (fp: `Folds.params`), or, if ag_fixed is
     non-empty, prescribed per internal sample (the same waveguide with a kinematic source). p_lung per internal
-    sample. Returns (lip, glottal, nostril volume velocity, glottal area, P_s, P_i) per sample."""
+    sample. gap: (pgd, pgo, n_strips); n_strips 0 is D-180's rectangular glottis. noise: N_f per sample, or empty.
+    Returns (lip, glottal, nostril volume velocity, glottal area, P_s, P_i, the noise flow U_n) per sample."""
     n_ctrl, N = areas.shape
     M = len(p_lung)
     K = len(loss_p)
@@ -175,9 +278,13 @@ def _run_bc(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, kv, 
     hu, hq = 0.0, 0.0
     u_lip, u_g, u_nose = np.zeros(M), np.zeros(M), np.zeros(M)
     ag_out, ps_out, pi_out = np.zeros(M), np.zeros(M), np.zeros(M)
+    un_out = np.zeros(M)
     wm, wb, wk, use_wall = wall[0], wall[1], wall[2], wall[3] > 0.0
     fixed = len(ag_fixed) > 0
     st = np.zeros(6)
+    pgd, pgo, ns = gap[0], gap[1], int(gap[2])
+    has_noise = len(noise) > 0
+    nu = MU / RHO
     for t in range(M):
         c = t // step
         if c >= n_ctrl - 1:
@@ -194,11 +301,17 @@ def _run_bc(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, kv, 
         p_in = bw[0]
         a_t = tb[0]
         zt = rc / sg_areas[0] if has_sg else 0.0
+        lo = 0.0
         if fixed:
             g = ag_fixed[t]
+            lo = fp[0] if g > 0.0 else 0.0
+        elif ns > 0:
+            _, _, g, lo = _tri_areas(fp, st[0], st[1], pgd, ns)
+            g += pgo
         else:
             g1, g2 = _areas(fp, st[0], st[1])
             g = min(g1, g2)
+            lo = fp[0] if g > 0.0 else 0.0
         rhs = 2.0 * a_t - 2.0 * p_in if has_sg else p_sub - 2.0 * p_in
         ug = 0.0
         if g > 1e-9 and rhs != 0.0:
@@ -208,13 +321,24 @@ def _run_bc(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, kv, 
             ug = 2.0 * r / (qb + np.sqrt(qb * qb + 4.0 * qa * r))
             if rhs < 0.0:
                 ug = -ug
+        if has_noise and g > 1e-9:
+            per = 2.0 * lo + (2.0 * GAMMA_A * LA_CM if pgo > 0.0 else 0.0)
+            if per > 0.0:
+                re = abs(ug) * (4.0 * g / per) / (g * nu)
+                if re > RE_C:
+                    un = noise[t] * (re * re - RE_C * RE_C)
+                    ug += un
+                    un_out[t] = un
         u_g[t] = ug
         ag_out[t] = g
         p_above = rc * ug / a[0] + 2.0 * p_in
         p_below = 2.0 * a_t - zt * ug if has_sg else p_sub
         ps_out[t], pi_out[t] = p_below, p_above
         if not fixed:
-            _fold_step(fp, st, p_below, p_above, dt)
+            if ns > 0:
+                _fold_step_tri(fp, st, p_below, p_above, dt, pgd, ns)
+            else:
+                _fold_step(fp, st, p_below, p_above, dt)
         nf[0] = kl._loss(rc * ug / a[0] + p_in, c, 0, 0, loss_g, loss_z, loss_p, sx, sy)
         if has_sg:
             ntf[0] = kl._loss(a_t - zt * ug, 0, 0, 0, sg_g, sg_z, loss_p, tsx, tsy)
@@ -271,17 +395,20 @@ def _run_bc(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, kv, 
             u_nose[t] = an[Nn - 1] * (x0 - y0) / rc
             for k in range(Nn):
                 gf[k], gb[k] = ngf[k], ngb[k]
-    return u_lip, u_g, u_nose, ag_out, ps_out, pi_out
+    return u_lip, u_g, u_nose, ag_out, ps_out, pi_out, un_out
 
 
 def render(shapes: list, folds: Folds | None, lung_pressure: np.ndarray | float, n_samples: int,
            oversample: int = kl.OVERSAMPLE, walls: bool = True, subglottal=None, nasal=None, port_cm: float | None = None,
            port_cm2: np.ndarray | float = 0.0, n_sect: int | None = None, closable: bool = False,
-           area_internal: np.ndarray | None = None) -> dict:
+           area_internal: np.ndarray | None = None, pgd_cm: float | None = None, n_strips: int = 32,
+           noise: np.ndarray | None = None) -> dict:
     """The KL waveguide driven by the body-cover folds (or, with area_internal, a prescribed area at the internal
     rate). shapes: one TubeShape per HOP frame, as `kl.render`; lung_pressure (dyn/cm^2) per 16 kHz sample or one
     value. Returns 16 kHz `audio` (d/dt of the radiated volume velocity) and `ug`, and at the internal rate `area`,
-    `ps`, `pi` (P_s, P_i at the glottis) and `ug_internal`."""
+    `ps`, `pi` (P_s, P_i at the glottis) and `ug_internal`. pgd_cm (D-184): None for D-180's rectangular glottis, else
+    Galindo et al.'s triangular one in n_strips strips (0 gives the strip code with no gap); noise: N_f per internal
+    sample (`galindo_noise`)."""
     areas, loss, lip, length = kl._controls(shapes, oversample, n_sect, closable)
     fs_in = kl.FS * oversample
     m = n_samples * oversample
@@ -293,10 +420,14 @@ def render(shapes: list, folds: Folds | None, lung_pressure: np.ndarray | float,
     nj = -1 if nasal is None else kl.port_junction(port_cm, areas.shape[1], kl.section_length(oversample))
     fp = folds.params() if folds is not None else np.zeros(17)
     agf = np.zeros(0) if area_internal is None else np.asarray(area_internal, float)[:m]
-    u_lip, u_g, u_nose, ag, ps, pi = _run_bc(areas, *loss, lip, kl.HOP * oversample, fp, agf, p_lung, kv, wall, 1.0 / fs_in,
+    gap = np.zeros(3) if pgd_cm is None else np.array([pgd_cm, pgo_cm2(pgd_cm), float(n_strips)])
+    nz = np.zeros(0) if noise is None else np.asarray(noise, float)[:m]
+    if len(nz) and len(nz) < m:
+        raise ValueError("noise shorter than the render")
+    u_lip, u_g, u_nose, ag, ps, pi, un = _run_bc(areas, *loss, lip, kl.HOP * oversample, fp, agf, p_lung, kv, wall, 1.0 / fs_in,
                                              kl.section_length(oversample), *kl._sub_args(subglottal, oversample),
-                                             *kl._nasal_args(nasal, nj, port_cm2, len(shapes), oversample))
+                                             *kl._nasal_args(nasal, nj, port_cm2, len(shapes), oversample), gap, nz)
     rad = np.diff(u_lip + u_nose, prepend=0.0) * fs_in
     audio = resample_poly(rad, 1, oversample)[:n_samples]
     return {"audio": audio.astype(np.float32), "ug": resample_poly(u_g, 1, oversample)[:n_samples].astype(np.float32),
-            "area": ag, "ps": ps, "pi": pi, "ug_internal": u_g, "length_cm": length, "nj": nj}
+            "area": ag, "ps": ps, "pi": pi, "ug_internal": u_g, "un_internal": un, "length_cm": length, "nj": nj}
