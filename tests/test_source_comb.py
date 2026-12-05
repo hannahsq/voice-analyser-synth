@@ -49,9 +49,9 @@ def test_chimera_comb_matches_kl_uncoupled_flow():
 
 @pytest.mark.slow
 def test_chimera_pulse_off_leaves_the_clip_and_on_changes_only_the_source():
-    cfg = kl_set.KLSetConfig()
+    cfg = replace(kl_set.KLSetConfig(), p_chimera_pulse=0.0)  # the Rosenberg / LF mix (the default before D-189)
     a = kl_set.generate(1, cfg, seed=3)
-    b = kl_set.generate(1, replace(cfg, p_chimera_pulse=0.0, chimera_tension=(0.9, 0.9)), seed=3)
+    b = kl_set.generate(1, replace(cfg, chimera_tension=(0.9, 0.9)), seed=3)
     assert np.array_equal(a.audio, b.audio)
     c = kl_set.generate(1, replace(cfg, p_chimera_pulse=1.0), seed=3)
     assert c.meta["kl"]["pulse"] == "chimera" and set(c.meta["kl"]["chimera"]) == {"tension", "breathiness", "body_scale"}

@@ -367,12 +367,12 @@
    "reason": "D-189: KL clips get the harmonic-comb source label (source_h_db from the comb, new source_h_db40); new case kl_chimera (CHIMERA's pulse, p_chimera_pulse 1); KL audio unchanged"
   },
   "kl_default": {
-   "audio": "2c6eedc9565ce938835ba05a8fc7a57fed36be4406a721150de8e57f90c64ebc",
+   "audio": "6e4efda02fb97e47a49f56d6ea2670f27768056550abb4eba08eb226b8318b9f",
    "components": {
-    "aspiration": "058804ebf1f3bdd85b15b6ebb87827eb20a6050a7535a94b4338736728047b0c",
+    "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
     "cycles": "b4d81e69f76aebcad7703dfed1b764b9eeeb8224e4ac3a86392d5692d09ef093",
-    "total": "954ec6de05b1475a1478b1934f11e1859b757da9488b58a31815a4b7b19a3de3",
-    "voiced": "73cd7f0341a225bc20715504e90ddb7f26bcf2b82f43212afc7609a4882bdb41"
+    "total": "08dfe327fb646f0d56ed725ac27d34b60c292eb33af069cc3e940ad70de3666f",
+    "voiced": "08dfe327fb646f0d56ed725ac27d34b60c292eb33af069cc3e940ad70de3666f"
    },
    "labels": {
     "bandwidths": "7e874ece0230e4dffb2b05a43c9005affa39f140d1c4871bab734534beda011c",
@@ -381,17 +381,17 @@
     "formants_mixed": "ed69aab3eb549522726d1ad28065feb97b8d8641e4a6bcf5eca7738186742fcb",
     "length_cm": "43945bdc31b904b03d19352031fc16535c3d28fe93e6fab03d6ff8d643c603b5",
     "length_inst_cm": "9566037e4bb1b445a92fdad387d6175c83da563ed290f2f5dd5d76e4a9d489e9",
-    "rd": "82fb29453bcd8b2dfaacff5072861683be1a6e466de24b41e9f6d9faf2a6ba12",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
     "sonorant": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
-    "source_h_db": "55fc3ea8f1c81036f7a32eea49596a1441836514b2cb9e456a676f80769bc4a2",
-    "source_h_db40": "8a6507100371734c3c45fb8512d3af49b351b863f3e1cf153816783c4f843bad",
+    "source_h_db": "114563223f9eba798d97d38009bbe3678e6f71e729d0e17e937a9e79c8161182",
+    "source_h_db40": "11e08dd97e2748c37243a3640331c48529836504dd077a3c2d911bb7b61ecf5e",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "df7b811604640739319dd336041043cc8c3d7be8e6068ff77b6db47236cc2218",
+   "meta": "6688fcf0754c839c8b80bad2ad0728aaebeb7cf260d54b320e224239e5f386d2",
    "n": 16000,
-   "reason": "D-189: KL clips get the harmonic-comb source label (source_h_db from the comb, new source_h_db40); new case kl_chimera (CHIMERA's pulse, p_chimera_pulse 1); KL audio unchanged"
+   "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
   },
   "kl_long": {
    "audio": "17f5ce49916a6be7ecd9a292cde1d631e119fd5fba2f544091b0f1a0ff26dcfa",
@@ -422,12 +422,12 @@
    "reason": "D-189: KL clips get the harmonic-comb source label (source_h_db from the comb, new source_h_db40); new case kl_chimera (CHIMERA's pulse, p_chimera_pulse 1); KL audio unchanged"
   },
   "kl_murmur": {
-   "audio": "cd1e4c4603e6be9f5f35dac0631005296c2727a3134bbd15e76a485e81b1e16d",
+   "audio": "920e4b5b8037705c54079152b4f15fe69e3f0b0611e1791fc662fb2920dd6e2e",
    "components": {
-    "aspiration": "013a7cf3dc30fe6cea05a3548758a35e7c0b3dbd5e75b6956cfc77b3e39fcbe1",
+    "aspiration": "a8de89a3f76065ecf9744ba3be6749b6feceb41ec8ae8b643cc7a587a0a95474",
     "cycles": "909414cdec29fe9c2074ad4b1196b2a357f0641da33651ab3aabb5db9a9392ef",
-    "total": "db944336f4dfc0c6d6158f6a64230ca91a7310adf28bb2b80852baf098bdede7",
-    "voiced": "7cc29478e7f34b68535c6513882c56d139fd2590e521008078de86911afabdd8",
+    "total": "d6b93e6f9ffda619da20c26ff11c08d63dce7aedc1725ab4653476d28184113d",
+    "voiced": "9f5a853ada19ce07477454b0a3ab72619ea828ae4947de5855fea372bee629dd",
     "whisper": "b975bbc8417f73badcea639cfa52c96c1e66bec7d1eec3c83d3f0d963a19991e"
    },
    "labels": {
@@ -447,18 +447,18 @@
     "murmur_zeros": "a67238d3bc83c9ee22e548bca7188220b703d4a5c666ef8c8252e81479a9491c",
     "nasal_length_cm": "057567750586af3b5092aa1e450a075cc7bd10fa1be22643f09f3e4856597ce0",
     "port_cm2": "5c6db5cea89a5ecdc58186b6e606da59eea662a87e16206c901e59e7f6ddf215",
-    "rd": "8381c738aed96ca59ec9112ee2eff796a27a486e3092d3c105fa2a9ae8881b3a",
+    "rd": "95e347aeb554b7237b9a61e2c584ea57e3fff18af2c92b307fc26846af647082",
     "sinus_zero_hz": "5ab18db21a18b68ecfb5d3f5c2c3551970c1bccc046e011aaa6b4e572e44e00e",
     "sonorant": "54a5f7ea1a16cf72aadc75ec34d6f5573a3c9ddf80b414cfbbca1e72b7d2b296",
-    "source_h_db": "236d710792d131790cf757ae55992158d6d08087f333e3073a180a4085d6184d",
-    "source_h_db40": "ad6ea3ddb6599691895b1c45481b5b4a5f00359945c787473c8c1a4324d1f663",
+    "source_h_db": "ebd87449e180ca367d5332f9b45f1356d1f5336913e262186250041df0f7eec2",
+    "source_h_db40": "55f6bfb299fd7da5e904ddeaab37e7c9c3d3ca6c31c35ef82e29c6ae899fd604",
     "t": "46a256635326beb6936ea4f4033907115c25e84991185a67c68b0742f6e50728",
     "voiced": "a96c4a195e1827a289aa9e97485fef7a6703a44ac11a91afb88738bd02518a28",
     "whisper": "5cc7775852253c9c48ff1584d7e5da3251ab6d1eb91b59bca2fd02a0a48b950a"
    },
-   "meta": "776e99ba8537d7311974380d4c440fdf3cf444c8cccf918f94ea97f2da4ea68f",
+   "meta": "892c2cdda6de2a9cf6f5e794b24f2969bac422223fcc8cf732a844810e7c8e2c",
    "n": 24000,
-   "reason": "D-189: KL clips get the harmonic-comb source label (source_h_db from the comb, new source_h_db40); new case kl_chimera (CHIMERA's pulse, p_chimera_pulse 1); KL audio unchanged"
+   "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
   },
   "tube_articulation": {
    "audio": "12bccab66903189821f89bb1e050510c4c5f85fa65fb3dd8e5639723dfd566db",
@@ -613,7 +613,7 @@
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
   }
  },
- "commit": "0de7507",
+ "commit": "209705c",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -656,6 +656,11 @@
    "commit": "0de7507",
    "date": "2026-12-05",
    "reason": "D-189: KL clips get the harmonic-comb source label (source_h_db from the comb, new source_h_db40); new case kl_chimera (CHIMERA's pulse, p_chimera_pulse 1); KL audio unchanged"
+  },
+  {
+   "commit": "209705c",
+   "date": "2026-12-05",
+   "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
   }
  ],
  "written": "2026-12-05"

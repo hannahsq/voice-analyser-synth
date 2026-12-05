@@ -76,7 +76,7 @@ CASES = [
          cfg=dict(interactive_return=True, interactive_sq=(1.5, 1.5))),  # a fixed speed quotient
     dict(name="tube_extras", engine="tube", index=3, seed=110, cfg=dict(p_nasal=1.0, p_subglottal=1.0)),
     dict(name="tube_articulation", engine="tube", index=4, seed=113, cfg=dict(articulation="sustained")),
-    dict(name="kl_area_return", engine="kl", index=1, seed=111, kl_cfg=dict(area_return=True)),
+    dict(name="kl_area_return", engine="kl", index=1, seed=111, kl_cfg=dict(area_return=True, p_chimera_pulse=0.0)),
     # the pre-D-064 level policy: the tilt moves the whisper's level as well as its shape
     dict(name="cascade_whisper_legacy", engine="cascade", index=3, seed=128,
          cfg=dict(whisper_tilt_db_oct=-12.0, p_h_onset=1.0, whisper_level="legacy"),
@@ -99,7 +99,7 @@ CASES = [
     # the /h/ level draw with no tilt: the path the D-064 fix must leave alone
     dict(name="cascade_h_amp", engine="cascade", index=0, seed=125,
          cfg=dict(p_h_onset=1.0, h_amp=(3.0, 3.0)), expect=dict(h_onset=True, components=("whisper",))),
-    dict(name="kl_long", engine="kl", index=2, seed=126, cfg=dict(duration_s=(1.5, 1.5)), kl_cfg={},
+    dict(name="kl_long", engine="kl", index=2, seed=126, cfg=dict(duration_s=(1.5, 1.5)), kl_cfg=dict(p_chimera_pulse=0.0),
          expect=dict(components=("voiced", "aspiration"))),
     # D-169: nasal murmur targets (oral closures, murmur labels), every place
     dict(name="kl_murmur", engine="kl", index=3, seed=169, cfg=dict(duration_s=(1.5, 1.5)),

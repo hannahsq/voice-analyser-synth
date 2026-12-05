@@ -66,10 +66,10 @@ class KLSetConfig:
     p_murmur_target: float = 0.0
     murmur_places: tuple[str, ...] = murmur.PLACES
     murmur_port_cm2: tuple[float, float] = (0.3, 1.5)  # log-uniform; PROVISIONAL (STH96's sustained nasals: 1.04-1.26)
-    # D-189: CHIMERA's area pulse (`chimera_source`) per clip, drawn in its own generator (0 leaves every clip as
-    # before); its tension and breathiness uniform per clip; its glottal turbulence (`kl.render(glottal_noise=...)`)
+    # D-189: CHIMERA's area pulse (`chimera_source`) per clip, drawn in its own generator (1, the default since D-189's
+    # confirmation; 0 gives the Rosenberg / LF mix of `p_lf_pulse` as before); its tension and breathiness uniform per clip; its glottal turbulence (`kl.render(glottal_noise=...)`)
     # replaces KL's aspiration, at D-188's calibrated gain (CHIMERA's 3.2e-6 raised 18.4 dB)
-    p_chimera_pulse: float = 0.0
+    p_chimera_pulse: float = 1.0
     chimera_tension: tuple[float, float] = (0.2, 0.8)
     chimera_breathiness: tuple[float, float] = (0.0, 0.5)
     chimera_noise_gain: float = 2.6687809050701922e-05
