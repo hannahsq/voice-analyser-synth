@@ -105,6 +105,9 @@ CASES = [
     dict(name="kl_murmur", engine="kl", index=3, seed=169, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_murmur_target=0.6, murmur_places=("m", "n", "ng"), murmur_port_cm2=(0.3, 1.5)),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
+    dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
+         kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),
 ]
 
 
@@ -287,6 +290,8 @@ IGNORED_FIELDS = {
 IGNORED_KL_FIELDS = {
     **_ignored("values only: the waveguide geometry and its draws", "p_nasal_target", "port_cm2", "subglottal",
                "sq", "p_lf_pulse", "p_larynx", "p_lips", "oversample"),
+    **_ignored("D-189: the CHIMERA pulse's per-clip ranges and turbulence gain: values only, `kl_chimera` covers the "
+               "branch", "chimera_tension", "chimera_breathiness", "chimera_noise_gain"),
 }
 
 

@@ -12,7 +12,7 @@ def test_clip_has_the_sampler_layout():
     cfg = replace(kl_set.KLSetConfig(), p_nasal_target=1.0)  # every target nasalised: the branch is exercised
     a = kl_set.generate(2, cfg, seed=11)
     ref = generate(0, replace(SynthConfig(), p_tube=1.0), seed=0)
-    assert set(a.labels) == set(ref.labels) | {"formants_mixed"}
+    assert set(a.labels) == set(ref.labels) | {"formants_mixed", "source_h_db40"}  # D-189: the 40-harmonic comb
     n = len(a.labels["t"])
     assert all(len(v) == n for v in a.labels.values())
     assert a.labels["formants"].shape == (n, ref.labels["formants"].shape[1])

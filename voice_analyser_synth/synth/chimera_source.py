@@ -1,6 +1,6 @@
 """CHIMERA's parametric glottal source, ported as a glottal *area* track for the KL waveguide (`kl.render`'s ag_cm2).
 
-A local experiment (branch chimera-source, 2026-12-05; not used for training): voice-analyser's D-186 found CHIMERA's
+An option of `kl_set` (`p_chimera_pulse`, D-189; voice-analyser's D-188 tested it first): voice-analyser's D-186 found CHIMERA's
 renders closer to real voices' spectral tilt, HF level and H1-H2 than KL's or the tube's. CHIMERA's source, like KL's,
 only prescribes the glottal area; the flow comes from the airway (Bernoulli, viscous loss, the tract's load). So this
 port swaps only the pulse, and KL computes the flow as it always does.

@@ -38,7 +38,7 @@ from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 
-from . import branches, coupling, interactive, kl, murmur, sampler, tract, tube
+from . import branches, chimera_source, coupling, interactive, kl, murmur, sampler, source_comb, tract, tube
 from .noise import aspiration_component, whisper_component
 from .sampler import N_LABEL_FORMANTS, N_SOURCE_HARMONICS, SynthClip
 from .voice import CTRL, FS, Trajectories
@@ -66,10 +66,30 @@ class KLSetConfig:
     p_murmur_target: float = 0.0
     murmur_places: tuple[str, ...] = murmur.PLACES
     murmur_port_cm2: tuple[float, float] = (0.3, 1.5)  # log-uniform; PROVISIONAL (STH96's sustained nasals: 1.04-1.26)
+    # D-189: CHIMERA's area pulse (`chimera_source`) per clip, drawn in its own generator (0 leaves every clip as
+    # before); its tension and breathiness uniform per clip; its glottal turbulence (`kl.render(glottal_noise=...)`)
+    # replaces KL's aspiration, at D-188's calibrated gain (CHIMERA's 3.2e-6 raised 18.4 dB)
+    p_chimera_pulse: float = 0.0
+    chimera_tension: tuple[float, float] = (0.2, 0.8)
+    chimera_breathiness: tuple[float, float] = (0.0, 0.5)
+    chimera_noise_gain: float = 2.6687809050701922e-05
 
     @property
     def hop_s(self) -> float:
         return self.synth.hop_s
+
+
+# D-189 (D-188's mapping): CHIMERA's neutral tract length (cm) along its woman-man blend, female weight 0 to 1 in 0.05
+# steps (its driver's bodylen mode, CHIMERA 6259e88); body scale 1 - 0.1 w
+CHIMERA_BODY_LENGTH_CM = np.array([17.1296, 17.0011, 16.8730, 16.7454, 16.6182, 16.4915, 16.3652, 16.2393, 16.1139, 15.9889,
+                                   15.8643, 15.7402, 15.6166, 15.4933, 15.3705, 15.2482, 15.1263, 15.0048, 14.8837, 14.7631,
+                                   14.6430])
+
+
+def chimera_body_scale(length_cm: float) -> float:
+    """CHIMERA's body scale for a tract length: the female weight whose neutral length matches (clipped), then 1 - 0.1 w."""
+    w = float(np.interp(length_cm, CHIMERA_BODY_LENGTH_CM[::-1], np.linspace(1.0, 0.0, len(CHIMERA_BODY_LENGTH_CM))))
+    return 1.0 - 0.1 * w
 
 
 def _state(p: float, shapes: list, ports: np.ndarray) -> tuple[tube.TubeShape, float]:
@@ -202,6 +222,27 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     jitter, shimmer = rng.uniform(*sc.jitter), rng.uniform(*sc.shimmer_db)
     hnr = None if sc.hnr_db is None else rng.uniform(*sc.hnr_db)
     src = interactive.glottal_area_track(traj, glottis, sq, rng, jitter, shimmer, FS, ret=cfg.area_return)
+    g189 = np.random.default_rng([seed, index, 189])  # D-189: its own generator, so the clip's other draws stay
+    chim = cfg.p_chimera_pulse > 0 and g189.random() < cfg.p_chimera_pulse
+    csrc, noise_seed, chim_meta = None, 0, {}
+    if chim:
+        from dataclasses import replace as _replace
+
+        from .voice import _per_sample as _ps
+
+        tension, breath = float(g189.uniform(*cfg.chimera_tension)), float(g189.uniform(*cfg.chimera_breathiness))
+        chim_meta = {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length)}
+        csrc = _replace(chimera_source.ChimeraSource.from_voice(glottis.pressure / chimera_source.CM_H2O, breathiness=breath,
+                                                                tension=tension, body_scale=chimera_body_scale(length)), drift=0.0)
+        na = len(src["area"])
+        va = src["va"][:na]
+        van = va / va.max() if va.max() > 0 else va
+        area_seed, noise_seed = (int(x) for x in g189.integers(0, 2**31 - 1, 2))
+        # D-188 (amendment 1): the voicing gate reads the pressure times the voice envelope; the whole area, its
+        # always-open part included, times the envelope (the glottis closes in pauses and whispers); CHIMERA's jitter
+        # and shimmer are in its area, so KL's shimmer gain is off
+        area = chimera_source.area_track(_ps(traj.f0)[:na], glottis.pressure * van, csrc, float(FS), seed=area_seed)["area"]
+        src = {**src, "area": area * van, "shimmer": np.ones_like(src["shimmer"])}
     ns = traj.n_samples
     frames = ns // kl.HOP + 1
     ms = np.minimum(np.arange(frames) * kl.HOP // CTRL, n - 1)
@@ -213,16 +254,20 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     frame_shapes = [s[0] for s in states]
     args = (frame_shapes, src["area"], glottis.pressure, glottis.depth_cm, glottis.length_cm)
     # KL audio is d/dt of the radiated volume velocity; / FS gives the interactive source's per-sample difference
-    out = {"voiced": kl.render(*args, **common)["audio"][:ns] / FS * src["shimmer"][:ns], "cycles": src["cycles"]}
+    noise = {"glottal_noise": (cfg.chimera_noise_gain, noise_seed)} if chim else {}
+    out = {"voiced": kl.render(*args, **common, **noise)["audio"][:ns] / FS * src["shimmer"][:ns], "cycles": src["cycles"]}
     va = src["va"][:ns]
     if hnr is not None:
         # the waveguide radiates (d/dt) its flow, so the cascade's source tilt t is a flow tilt of t - 6 dB/oct; None:
         # the first difference of white noise as flow (radiated, about +12 dB/oct: every set before D-062)
         white = rng.standard_normal(ns + 1)
-        out["aspiration"] = aspiration_component(
-            white, 0.25 + 0.75 * src["pulse"][:ns], va, out["voiced"], tilt_db_oct=sc.asp_tilt_db_oct,
-            tract=lambda x: kl.render(*args, flow=x, **common)["audio"][:ns] / FS, hnr_db=hnr, fs=FS,
-            offset_db=-6.0)
+        if chim:  # D-189: CHIMERA's turbulence (in "voiced") replaces KL's aspiration; the draw above stays
+            out["aspiration"] = np.zeros(ns)
+        else:
+            out["aspiration"] = aspiration_component(
+                white, 0.25 + 0.75 * src["pulse"][:ns], va, out["voiced"], tilt_db_oct=sc.asp_tilt_db_oct,
+                tract=lambda x: kl.render(*args, flow=x, **common)["audio"][:ns] / FS, hnr_db=hnr, fs=FS,
+                offset_db=-6.0)
     from .voice import _per_sample
 
     wa = _per_sample(traj.whisper_amp)[:ns]
@@ -245,6 +290,15 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     audio = audio * gain
 
     voiced = voice_env[fi] >= 0.5
+    # D-189: the source's harmonic comb, by one rule for every pulse (`source_comb`: one nominal period of the clip's
+    # area through the static flow law at its pressure, no tract), one comb per clip
+    if chim:
+        comb = source_comb.chimera_comb(csrc, glottis)
+    elif sq is None:
+        comb = source_comb.lf_area_comb(float(np.mean(rd)), glottis)
+    else:
+        comb = source_comb.rosenberg_comb(float(np.mean(rd)), sq, glottis, ret=cfg.area_return)
+    comb40 = np.tile(comb.astype(np.float32), (len(fi), 1))
     whispered = np.maximum(whisper, h_env)[fi] >= 0.5
     labels = {
         "t": fi / 1000.0,
@@ -254,8 +308,9 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
         "whisper": whispered,
         "formants": formants[:, :N_LABEL_FORMANTS],
         "bandwidths": bws[:, :N_LABEL_FORMANTS],
-        "rd": rd[fi],
-        "source_h_db": np.full((len(fi), N_SOURCE_HARMONICS), np.nan),  # not an LF source
+        "rd": np.full(len(fi), np.nan) if chim else rd[fi],  # D-189: CHIMERA's pulse has no Rd
+        "source_h_db": comb40[:, :N_SOURCE_HARMONICS],
+        "source_h_db40": comb40,
         "length_cm": np.full(len(fi), length),
         "length_inst_cm": np.full(len(fi), nsect * dx),  # the waveguide's tube, fixed within the clip
         "formants_mixed": mixed[:, :N_LABEL_FORMANTS],
@@ -268,7 +323,8 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
         "register_steps": v.register_steps, "segments": segments, "jitter": jitter, "shimmer_db": shimmer,
         "hnr_db": hnr, "gain": gain, "tract": "kl",
         "kl": {"speaker": {k: (x.tolist() if isinstance(x, np.ndarray) else x) for k, x in asdict(spk).items()},
-               "targets": [d[2] for d in drawn], "glottis": asdict(glottis), "pulse": "lf" if sq is None else "rosenberg", "area_return": bool(cfg.area_return and sq is not None),
+               "targets": [d[2] for d in drawn], "glottis": asdict(glottis), "pulse": "chimera" if chim else ("lf" if sq is None else "rosenberg"),
+               **({"chimera": chim_meta} if chim else {}), "area_return": bool(cfg.area_return and sq is not None),
                "area_sq": sq, "pg_cm": pg, "pm_cm": pm, "n_sections": nsect, "oversample": os,
                "port_cm": port_cm, "port_cm2_targets": ports.tolist(), **({"murmurs": murmurs} if murmurs else {}),
                "nasal": {k: (x.tolist() if isinstance(x, np.ndarray) else x) for k, x in asdict(nas).items()},
