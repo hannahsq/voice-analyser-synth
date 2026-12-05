@@ -148,6 +148,9 @@ class SynthConfig:
     # (`interactive.tract_responses` z_rolloff_hz): without it about a third of interactive clips oscillate at Nyquist.
     # None (for now; D-191 decides) leaves the load as it was; no draw
     interactive_z_rolloff_hz: float | None = None
+    # D-192: the coupled loop at this multiple of 16 kHz (`interactive.render` oversample; noise and labels stay at
+    # 16 kHz). 1 (for now; D-192 decides) is the loop as it was; no draw
+    interactive_oversample: int = 1
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
     # reproduces earlier sets
@@ -352,7 +355,7 @@ def _target_shape(spk: tube.TubeSpeaker, info: dict) -> tube.TubeShape:
                             pg=info["pg_cm"], pm=info["pm_cm"], perimeter_factor=spk.perimeter_factor)
 
 
-def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None):
+def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1):
     """Keyframed tract for the interactive source. The articulatory path (the fractional target index per control
     point, with the formants' raised-cosine transitions) is sampled at quarter steps; each keyframe is the area
     function blended between its two targets (`interactive.blend_shapes`), with its own impulse responses and poles.
@@ -388,8 +391,13 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
                     f[:k], b[:k] = pf[:k], pb[:k]
                 except RuntimeError:  # rare: this keyframe's labels stay NaN (masked in the loss)
                     pass
-        resp.append(interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
-                                                       z_rolloff_hz=z_rolloff_hz))
+        r = interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
+                                               z_rolloff_hz=z_rolloff_hz)
+        if oversample > 1:  # D-192: the loop's responses at oversample x FS (same duration and frequency spacing)
+            r.os = interactive_source.tract_responses(shape, FS * oversample, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
+                                                      n_ir=interactive_source.N_IR * oversample,
+                                                      n_fft=interactive_source.N_FFT * oversample, z_rolloff_hz=z_rolloff_hz)
+        resp.append(r)
         kf_f.append(f)
         kf_b.append(b)
     kf_f, kf_b = np.log(np.array(kf_f)), np.log(np.array(kf_b))
@@ -681,7 +689,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     bws = np.where(np.isfinite(formants), np.exp(logb), np.nan)
     if interactive:
         kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
-                                                                      cfg.interactive_z_rolloff_hz)
+                                                                      cfg.interactive_z_rolloff_hz, cfg.interactive_oversample)
         tube_info["n_keyframes"] = len(kf_shapes)
     extras = tract.sample_extras(rng, length, cfg.p_nasal, cfg.p_subglottal)
     if interactive:  # the load already has the subglottal resonances: keep only the nasal pair (drawn first)
@@ -721,7 +729,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                                               coupled=feedback, closure=closure, ret=cfg.interactive_return,
                                               asp_tilt_db_oct=cfg.asp_tilt_db_oct,
                                               whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
-                                              whisper_level=cfg.whisper_level, chimera=chimera)
+                                              whisper_level=cfg.whisper_level, chimera=chimera,
+                                              oversample=cfg.interactive_oversample)
     else:
         comps = synthesize(traj, rng, jitter=jitter, shimmer_db=shimmer, hnr_db=hnr, coupling=coupled,
                            asp_tilt_db_oct=cfg.asp_tilt_db_oct, whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,

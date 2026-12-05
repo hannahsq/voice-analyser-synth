@@ -280,3 +280,30 @@ def test_z_rolloff_leaves_the_load_below_it_and_zeroes_nyquist():
     lo = f < 6000
     # truncation spreads the window's effect as a near-constant offset: small against the load's own scale
     assert np.max(np.abs(fb[lo] - fa[lo])) < 0.01 * np.max(np.abs(fa[lo]))
+
+
+def test_oversampled_loop_matches_on_a_stable_clip_and_needs_its_responses():
+    """D-192: on a clip that doesn't oscillate, the loop at 32 kHz gives the same sound below 5 kHz within about a dB
+    (the 16 kHz loop's discretisation), at the same length; without `os` responses it refuses."""
+    from dataclasses import replace
+
+    import pytest
+
+    from voice_analyser_synth.synth import interactive, sampler
+
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0)
+    a = sampler.generate(0, cfg, seed=5059)
+    b = sampler.generate(0, replace(cfg, interactive_oversample=2), seed=5059)
+    assert a.audio.shape == b.audio.shape and np.isfinite(b.audio).all()
+    f = np.fft.rfftfreq(len(a.audio), 1 / 16000)
+    lo = (f > 100) & (f < 5000)
+    la = 10 * np.log10(np.abs(np.fft.rfft(a.audio))[lo] ** 2 + 1e-20).mean()
+    lb = 10 * np.log10(np.abs(np.fft.rfft(b.audio))[lo] ** 2 + 1e-20).mean()
+    assert abs(la - lb) < 1.5
+    for k in ("formants", "f0", "voiced"):
+        assert np.array_equal(a.labels[k], b.labels[k], equal_nan=True)
+    shape = interactive.tract_responses.__globals__["TubeShape"](np.full(40, 3.0), np.full(40, 0.4375))
+    r = interactive.tract_responses(shape)
+    g = sampler.coupling.sample_glottis(np.random.default_rng(0), 15.0)
+    with pytest.raises(ValueError):
+        interactive.render(np.full(320, 0.1), [r], np.zeros(20, np.int64), np.zeros(20), g, oversample=2)

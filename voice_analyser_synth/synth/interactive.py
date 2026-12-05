@@ -192,6 +192,7 @@ class TractResponses:
 
     z: np.ndarray
     h: np.ndarray
+    os: "TractResponses | None" = None  # D-192: the same shape's responses at the loop's oversampled rate, if any
 
 
 def subglottal_impedance(s: np.ndarray, sub_scale: float = 1.0, sub_gain: float = 1.0) -> np.ndarray:
@@ -301,18 +302,36 @@ def _convolve_tv(x, h, block, w, ctrl):
 
 def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: np.ndarray, block_w: np.ndarray,
            glottis: Glottis, ctrl: int = 16, fs: float = 16000.0, coupled: bool = True,
-           p_lung: np.ndarray | None = None) -> dict[str, np.ndarray]:
+           p_lung: np.ndarray | None = None, oversample: int = 1) -> dict[str, np.ndarray]:
     """Glottal flow and radiated pressure for a glottal area waveform (cm^2 per sample) through a tract that moves
     between `responses` (one per articulatory target): control block b uses target block_target[b], blended
     towards the next by block_w[b]. coupled=False drops the load (flow set by the glottis and lung pressure alone),
     the reference for interaction effects. Returns 'flow' (U_g, cm^3/s), 'lip_flow' and 'pressure' (first difference
-    of the lip flow, the radiated signal)."""
-    z = np.stack([r.z for r in responses])
-    h = np.stack([r.h for r in responses])
-    pl = np.full(len(area_cm2), glottis.pressure) if p_lung is None else np.asarray(p_lung, float)
-    ug, ul = _render(np.asarray(area_cm2, float), pl, z, h, np.asarray(block_target, np.int64), np.asarray(block_w, float),
-                     ctrl, KT, glottis.depth_cm, glottis.length_cm, RHO, MU, float(fs), coupled)
-    return {"flow": ug, "lip_flow": ul, "pressure": np.diff(ul, prepend=0.0)}
+    of the lip flow, the radiated signal). oversample m > 1 (D-192): the loop runs at m * fs on each response's `os`
+    (the same shape at m * fs, `tract_responses` with n_ir and n_fft scaled by m), the area upsampled by m (clipped at
+    0), the lung pressure held, control blocks of m * ctrl samples; flow, lip flow and pressure come back at fs through
+    `resample_poly` (the pressure, a difference over steps m times shorter, scaled by m). 'flow_os' is the loop's flow
+    at m * fs."""
+    m = int(oversample)
+    n = len(area_cm2)
+    rs = responses if m == 1 else [r.os for r in responses]
+    if m > 1 and any(r is None for r in rs):
+        raise ValueError("oversample > 1 needs each response's `os` (tract_responses at the oversampled rate)")
+    z = np.stack([r.z for r in rs])
+    h = np.stack([r.h for r in rs])
+    pl = np.full(n, glottis.pressure) if p_lung is None else np.asarray(p_lung, float)
+    a = np.asarray(area_cm2, float)
+    if m > 1:
+        from scipy.signal import resample_poly
+
+        a = np.maximum(resample_poly(a, m, 1)[: n * m], 0.0)
+        pl = np.repeat(pl, m)
+    ug, ul = _render(a, pl, z, h, np.asarray(block_target, np.int64), np.asarray(block_w, float),
+                     ctrl * m, KT, glottis.depth_cm, glottis.length_cm, RHO, MU, float(fs) * m, coupled)
+    if m == 1:
+        return {"flow": ug, "lip_flow": ul, "pressure": np.diff(ul, prepend=0.0)}
+    return {"flow": resample_poly(ug, 1, m)[:n], "lip_flow": resample_poly(ul, 1, m)[:n],
+            "pressure": resample_poly(np.diff(ul, prepend=0.0), 1, m)[:n] * m, "flow_os": ug}
 
 
 def glottal_area_track(traj, glottis: Glottis, sq: float | None, rng: np.random.Generator, jitter: float = 0.0,
@@ -351,7 +370,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                hnr_db: float | None = None, extras: dict | None = None, fs: float = 16000.0,
                coupled: bool = True, closure: float = 1.0, ret: bool = False,
                asp_tilt_db_oct: float | None = None, whisper_tilt_db_oct: float | None = None,
-               whisper_level: str = "as-is", chimera: dict | None = None) -> dict[str, np.ndarray]:
+               whisper_level: str = "as-is", chimera: dict | None = None, oversample: int = 1) -> dict[str, np.ndarray]:
     """The components of `voice.synthesize` with the interactive source (same Trajectories; its poles are ignored:
     the tract is `responses`, blended per control block). The area is the Rosenberg pulse at the open quotient of
     the clip's Rd (LF te), the closed-phase gap following it (`coupling.gap_from_open_quotient`), scaled by the
@@ -385,7 +404,8 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                "pulse": (raw - raw.min()) / span if span > 0 else np.zeros_like(raw)}
     area, pulse, va, cycles = src["area"], src["pulse"], src["va"], src["cycles"]
     bt, bw = np.asarray(block_target, np.int64), np.asarray(block_w, float)
-    out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled)["pressure"] * src["shimmer"], "cycles": cycles}
+    out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled, oversample=oversample)["pressure"]
+           * src["shimmer"], "cycles": cycles}  # D-192: the loop at oversample x fs; noise stays at fs
     h = np.stack([r.h for r in responses])
     if hnr_db is not None:
         white = rng.standard_normal(n + 1)
