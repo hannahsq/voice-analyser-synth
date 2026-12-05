@@ -45,15 +45,16 @@ class Plate:
     kappa: float
     K: float
 
-    def params(self) -> np.ndarray:
-        b = 2 * ZETA_BP * np.sqrt(self.k * self.m)
-        bc = 2 * ZETA_BP * np.sqrt(self.kappa * self.Ic)
-        B = 2 * ZETA_BP * np.sqrt(self.K * self.M)
+    def params(self, zeta: tuple = (ZETA_BP, ZETA_BP, ZETA_BP)) -> np.ndarray:
+        """zeta: damping ratios of the cover's translation, its rotation and the body (D-182 fits them)."""
+        b = 2 * zeta[0] * np.sqrt(self.k * self.m)
+        bc = 2 * zeta[1] * np.sqrt(self.kappa * self.Ic)
+        B = 2 * zeta[2] * np.sqrt(self.K * self.M)
         return np.array([self.L, self.T, self.zn, self.xi0n, self.th0, self.m, self.Ic, self.M, self.k, self.kappa,
                          self.K, b, bc, B, DELTA], float)
 
 
-def rules(a_ct: float, a_ta: float, a_lc: float) -> Plate:
+def rules(a_ct: float, a_ta: float, a_lc: float, xi01: float | None = None, xi02: float | None = None) -> Plate:
     """Titze & Story (2002) for the bar-plate model: kappa (Eq. 40), k (41), m (42), I_c (34), K (49), M (50); the
     posture from Eqs. 55-63, with tan(theta0) = (xi01 - xi02) / T and xi0n = xi02 + (T - z_n) tan(theta0)."""
     f = bcv.rules(a_ct, a_ta, a_lc)  # posture, depths and the three-mass constants (for K, M)
@@ -66,8 +67,10 @@ def rules(a_ct: float, a_ta: float, a_lc: float) -> Plate:
     k = 2 * bcv.MU_C * (L * T / Dc) + np.pi**2 * s_c * (Dc / L) * T
     m = bcv.RHO_T * L * T * Dc
     Ic = bcv.RHO_T * L * Dc * T**3 * g
-    tan0 = (f.xi01 - f.xi02) / T
-    return Plate(a_ct, a_ta, a_lc, L, T, zn, f.xi02 + (T - zn) * tan0, float(np.arctan(tan0)), m, Ic, f.M, k, kappa, f.K)
+    x1 = f.xi01 if xi01 is None else xi01  # a posture override (D-182: Titze & Story's "nearly rectangular" case)
+    x2 = f.xi02 if xi02 is None else xi02
+    tan0 = (x1 - x2) / T
+    return Plate(a_ct, a_ta, a_lc, L, T, zn, x2 + (T - zn) * tan0, float(np.arctan(tan0)), m, Ic, f.M, k, kappa, f.K)
 
 
 @njit(cache=True)
@@ -198,7 +201,7 @@ def _run_bp(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, wall
     h_at, h_m, h_r, h_cinv = int(helm[0]), helm[1], helm[2], helm[3]
     hu, hq = 0.0, 0.0
     u_lip, u_g, u_nose = np.zeros(M), np.zeros(M), np.zeros(M)
-    ag_out, ps_out, pe_out = np.zeros(M), np.zeros(M), np.zeros(M)
+    ag_out, ps_out, pe_out, ad_out = np.zeros(M), np.zeros(M), np.zeros(M), np.zeros(M)
     wm, wb, wk, use_wall = wall[0], wall[1], wall[2], wall[3] > 0.0
     fixed = len(ag_fixed) > 0
     st = np.zeros(6)
@@ -230,6 +233,7 @@ def _run_bp(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, wall
         ug, ke = flow(max(ad, 1e-12), a_s, a_e, a_t, p_in)
         u_g[t] = ug
         ag_out[t] = ag
+        ad_out[t] = ad
         pe = 2.0 * p_in + rc * ug / a_e
         ps = 2.0 * a_t - zt * ug
         ps_out[t], pe_out[t] = ps, pe
@@ -290,12 +294,12 @@ def _run_bp(areas, loss_g, loss_z, loss_p, lip, step, fp, ag_fixed, p_lung, wall
             u_nose[t] = an_[Nn - 1] * (x0 - y0) / rc
             for k in range(Nn):
                 gf[k], gb[k] = ngf[k], ngb[k]
-    return u_lip, u_g, u_nose, ag_out, ps_out, pe_out
+    return u_lip, u_g, u_nose, ag_out, ps_out, pe_out, ad_out
 
 
 def render(shapes: list, plate: Plate | None, lung_pressure, n_samples: int, subglottal, oversample: int = kl.OVERSAMPLE,
            walls: bool = True, nasal=None, port_cm: float | None = None, port_cm2=0.0, n_sect: int | None = None,
-           closable: bool = False, area_internal: np.ndarray | None = None) -> dict:
+           closable: bool = False, area_internal: np.ndarray | None = None, zeta: tuple = (ZETA_BP, ZETA_BP, ZETA_BP)) -> dict:
     """As `bodycover.render`, with the bar-plate folds (a subglottal tract is required: A_s is its first section)."""
     areas, loss, lip, length = kl._controls(shapes, oversample, n_sect, closable)
     fs_in = kl.FS * oversample
@@ -304,12 +308,12 @@ def render(shapes: list, plate: Plate | None, lung_pressure, n_samples: int, sub
     p_lung = np.interp(np.arange(m) / fs_in, np.arange(n_samples) / kl.FS, pl)
     wall = np.array([WALL_M, WALL_B, WALL_K, 1.0 if walls else 0.0])
     nj = -1 if nasal is None else kl.port_junction(port_cm, areas.shape[1], kl.section_length(oversample))
-    fp = plate.params() if plate is not None else np.zeros(15)
+    fp = plate.params(zeta) if plate is not None else np.zeros(15)
     agf = np.zeros(0) if area_internal is None else np.asarray(area_internal, float)[:m]
-    u_lip, u_g, u_nose, ag, ps, pe = _run_bp(areas, *loss, lip, kl.HOP * oversample, fp, agf, p_lung, wall, 1.0 / fs_in,
+    u_lip, u_g, u_nose, ag, ps, pe, ad = _run_bp(areas, *loss, lip, kl.HOP * oversample, fp, agf, p_lung, wall, 1.0 / fs_in,
                                              kl.section_length(oversample), *kl._sub_args(subglottal, oversample),
                                              *kl._nasal_args(nasal, nj, port_cm2, len(shapes), oversample))
     rad = np.diff(u_lip + u_nose, prepend=0.0) * fs_in
     audio = resample_poly(rad, 1, oversample)[:n_samples]
     return {"audio": audio.astype(np.float32), "ug": resample_poly(u_g, 1, oversample)[:n_samples].astype(np.float32),
-            "area": ag, "ps": ps, "pe": pe, "ug_internal": u_g, "length_cm": length, "nj": nj}
+            "area": ag, "ad": ad, "ps": ps, "pe": pe, "ug_internal": u_g, "length_cm": length, "nj": nj}
