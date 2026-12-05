@@ -145,11 +145,13 @@ class SynthConfig:
     chimera_tension: tuple[float, float] = (0.2, 0.8)
     chimera_breathiness: tuple[float, float] = (0.0, 0.5)
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
-    # (`interactive.tract_responses` z_rolloff_hz): without it about a third of interactive clips oscillate at Nyquist.
-    # None (for now; D-191 decides) leaves the load as it was; no draw
-    interactive_z_rolloff_hz: float | None = None
+    # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
+    # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
+    # clips: `interactive.residual_oscillation` finds such clips); None reproduces D-026's sets; no draw
+    interactive_z_rolloff_hz: float | None = 7000.0
     # D-192: the coupled loop at this multiple of 16 kHz (`interactive.render` oversample; noise and labels stay at
-    # 16 kHz). 1 (for now; D-192 decides) is the loop as it was; no draw
+    # 16 kHz). 1, the loop as it was: D-192 didn't accept 2 (the oscillation moved to the 32 kHz loop's own Nyquist on
+    # the shortest tracts); kept for accuracy checks; no draw
     interactive_oversample: int = 1
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False

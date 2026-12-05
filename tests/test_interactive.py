@@ -307,3 +307,25 @@ def test_oversampled_loop_matches_on_a_stable_clip_and_needs_its_responses():
     g = sampler.coupling.sample_glottis(np.random.default_rng(0), 15.0)
     with pytest.raises(ValueError):
         interactive.render(np.full(320, 0.1), [r], np.zeros(20, np.int64), np.zeros(20), g, oversample=2)
+
+
+def test_rolloff_default_removes_an_oscillating_clips_residual():
+    """D-193: a clip that oscillates at Nyquist with the load as it was (D-059's tube clip 1 at train_v2's config, here
+    rebuilt from the same draws) is flagged by `residual_oscillation`, and the default roll-off removes it."""
+    from dataclasses import replace
+
+    from voice_analyser_synth.synth import interactive, sampler
+
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.5, 1.5),
+                  length_cm=(11.0, 11.0), p_length_from_f0=0.0)
+    found = None
+    for i in range(12):
+        old = sampler.generate(i, replace(cfg, interactive_z_rolloff_hz=None), seed=5059)
+        unc = sampler.generate(i, replace(cfg, interactive_coupled=False), seed=5059)
+        if interactive.residual_oscillation(old.audio, unc.audio) > 0.2:
+            found = (i, unc)
+            break
+    assert found is not None, "no oscillating clip among the first 12 short-tract clips with the old load"
+    i, unc = found
+    new = sampler.generate(i, cfg, seed=5059)
+    assert interactive.residual_oscillation(new.audio, unc.audio) <= 0.01

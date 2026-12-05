@@ -432,6 +432,28 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     return out
 
 
+def residual_oscillation(coupled: np.ndarray, uncoupled: np.ndarray, win: int = 160, flip: float = 0.8,
+                         quiet: float = 0.05) -> float:
+    """D-193's matched Nyquist windows: the share of windows (win samples), loud (at least `quiet` of their render's
+    RMS) in either render, that are Nyquist-dominated (the signal changes sign on more than `flip` of their samples) in
+    the coupled render and not in the same clip's uncoupled render (`interactive_coupled` False: the same noise and
+    labels, no loop). The interactive loop's residual oscillation at Nyquist; clips above 0.01 are D-193's flagged
+    ones. Needs the uncoupled render, so set generation doesn't run it."""
+    def windows(x):
+        x = np.asarray(x, float)
+        rms = np.sqrt(np.mean(x ** 2)) + 1e-20
+        n = (len(x) - 1) // win
+        seg = x[: n * win].reshape(n, win)
+        return (np.mean(np.abs(np.diff(np.sign(seg), axis=1)) > 0, axis=1) > flip,
+                np.sqrt(np.mean(seg ** 2, axis=1)) >= quiet * rms)
+
+    fc, lc = windows(coupled)
+    fu, lu = windows(uncoupled)
+    n = min(len(fc), len(fu))
+    m = lc[:n] | lu[:n]
+    return float(np.mean((fc[:n] & ~fu[:n])[m])) if m.any() else 0.0
+
+
 def blend_shapes(a: TubeShape, b: TubeShape, w: float) -> TubeShape:
     """Area function between two articulations: diameters and tubelet lengths linear in w (Story's model is linear in
     diameter), perimeter factor from a (the same speaker)."""

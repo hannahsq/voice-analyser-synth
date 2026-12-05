@@ -473,12 +473,12 @@
    "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
   },
   "tube_articulation": {
-   "audio": "12bccab66903189821f89bb1e050510c4c5f85fa65fb3dd8e5639723dfd566db",
+   "audio": "02a58d2cbe392a2f73ddfbc50bba0e0d386a36d148afbacd1bf419e7d91fe5b6",
    "components": {
-    "aspiration": "8fbe90055ac814cefc731c6af84355c73b3fa8faab402a87a417f476d777a8ed",
+    "aspiration": "604803e55c57271973a0cd4c74a6e5b3ffe85dc409795146d86c862d06dc718f",
     "cycles": "3affb1f04d85b81a697efe82436171afee3ac4bd9fec60e5ec609eebf9eaef19",
-    "total": "6c86cdf986688c55000bb035d8b432f6218c0483857a6d21ebe537fb1b804f83",
-    "voiced": "1d020e2cda694682db7c1d34f1a9b718b1be7187c4e46e1622044598084d0d89",
+    "total": "434ad2a37076cb5a8640528569e0630597c8a031025a2b44a76fd1d4a75fd433",
+    "voiced": "c0d0ef6a862cc2a28b48bc840293393423d3c1d06b75a7b8a960d0c1dd203938",
     "whisper": "2b735954d4cee0bb5d37c87f1a009082cad3ea56d1dbe036de74250245c61617"
    },
    "labels": {
@@ -495,18 +495,18 @@
     "voiced": "78da2b15560c5f4f822ab295587a1177d036622822082cc699fdfe48462295f1",
     "whisper": "a10ed9eaaa7a674875784d30860d877fb122fc6b742fa8c794230c41ff5834c8"
    },
-   "meta": "938c4fe7ffaba50f17028f20fb5e9e355b49d91dd04a5b1a02fa19da73a704a7",
+   "meta": "85e398e8710714fa5e430351f6135c26c30682dfb100f836883794e719f8b395",
    "n": 16000,
-   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
   "tube_chimera": {
-   "audio": "43586800b476d96d32ed656c80bbbb5f32fa0ffc112da1c449b7a5588245ffd8",
+   "audio": "8977fae86b9a3e31eaf4cdf4ddaa0df92c29381e0fe1cdc3a653b392e93c087d",
    "components": {
-    "aspiration": "3f57960b5a361a99621a312378684bced1b8d4587f491dcde2af9300e473b2f2",
+    "aspiration": "367a4675632026539453ffdfdbe85b900e606fb23ec6af5ac5ee32a48486bbe6",
     "cycles": "c38010c7b64b40c7e7e6739dc318c82499ed95d8ca47dc96c87a93cf2997a4e1",
     "frication": "ef5dedc2c92775950aa80fec7052cf56f95cca1a6ffb20d8cc752cf4f1e13379",
-    "total": "46a21785b50e1a15d867cb1a4579827ac0475a288ca631ce953d4efcfb2cf497",
-    "voiced": "40380d3506693f0868a10c49b0e848182472fba306387b1463124c3c20343456"
+    "total": "3919cde8d202ecd930140351c41950bfc0e249b34aadd5a353233ef4728cb1e9",
+    "voiced": "fab8eb4d22c3a2b564766e14b4200621da0584eab1d22f99282346218f61806a"
    },
    "labels": {
     "bandwidths": "e35a1f7ff5fd027cd0c9c5302cd3baedd25e32d39147918931c21f6bea305560",
@@ -522,17 +522,17 @@
     "voiced": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "9332d59288650f09b235142c3f5e9a4a115319b49974a2c84d8b41f0f477bf4a",
+   "meta": "16cebeb1508c9f4f992a9ea26ccd9642583bac51e72fdeb674c7e37fac508c86",
    "n": 16000,
-   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
   "tube_default": {
-   "audio": "05c4b9694a31eca5815286a5bdbfb92f3a16fe8fc3e85fe590a9168fd5975099",
+   "audio": "7c435bf24606e7c375de4b75e4338cc7959da7baf879f722ba7792051f16a201",
    "components": {
-    "aspiration": "a71a1614649c35619929549753aaa2d938f6adef6cdbae9baa2970fa5fdfa381",
+    "aspiration": "49da68cdc7d26340c45e9ad0c2a35d05b29b61b255b0a2ad79b3ccfa92abd233",
     "cycles": "2589ae9ac08cb2330323001a0f4c8e035996f0b3055c0069d4ec4bc4f3c71d80",
-    "total": "96bad6ee17367b4c81dce01f06aea06d8a00d74999b3ab60cd44f0a98e9cd06f",
-    "voiced": "71922ecdd9cce72e9eaf30a731e1b858e1759966a91e6d19b6da84de0364826f"
+    "total": "9b89fb1e00f7b1eccc15c1f686e290a27d7c99c35b72ca60d57f97fbf06ff34e",
+    "voiced": "7af6f8b843d4f4f7d5576ae716e6fd149f3cdd891ef73e253be151d8d38f9ed7"
    },
    "labels": {
     "bandwidths": "513701710bf4067e0e7106adb78ea9d71c48b78be5ea8f735b040198e52c05a5",
@@ -548,17 +548,17 @@
     "voiced": "78ef0b3a381aaeb4c411194d29d4ff03e350eb2614ff0b315d64798d832d632f",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "c5b77a80923eb25257cab77ad2cdd63773069908c0dd69f452a37a2057929b92",
+   "meta": "b94871f7b181f2974df378ac9f0002662e1561b2c052e1f87dacd98c9724c4e4",
    "n": 16000,
-   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
   "tube_extras": {
-   "audio": "7770437f64bb1219cf3b26b0c52ee27ba2a2c532fd37d028facdb518ece6b41a",
+   "audio": "0b5139cdef989ce16905483dc05e20a2d1ec31d9870437ed7c73cf64d7359118",
    "components": {
-    "aspiration": "ec8c4ea2c98e514a3e0d1a4d9dc390d366187965de699d4de24c1c924ad8614c",
+    "aspiration": "0d75888327bce7bbb1f4cfe08cdbdb4cf2902f91e9b5da5eea88ff3e50e44937",
     "cycles": "f91a46bca907637d5754eb432b797cf637bc104bc58d7b92056fb18a31fc91c5",
-    "total": "de7699c6f92d251516b99099a2962ef7d6a42894d42e3ac37d3478ba834bfef7",
-    "voiced": "da15ba9b2a4c1e63b6d725a2b31288186042f96d187e0493fa0e01949f85d9cf"
+    "total": "24c5dcd565e73956a267b27b6851c5d0df3fa001b8187a6b6c467b1e41c2ced3",
+    "voiced": "294eb811754f2bc50d5c52d6ec145fd69cb6973792a3100dee6b9b74ee19b148"
    },
    "labels": {
     "bandwidths": "892df55c2dbe44c6e9d8bc35faa5ec2c212e7a489758d4d859b5412b421d525a",
@@ -574,17 +574,17 @@
     "voiced": "a1bc842236e96b834162962e9acd293d6fb8c489a3779f4bbb4a565b628f3859",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "bfc9412921cccd474a86103457a797a6b6d62ae17f18cd13b4061383462f63c3",
+   "meta": "95406507efd8fe843d1bdef51a4bce256cd4cba59a0dbb2ac5e8892e5858ef62",
    "n": 16000,
-   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
   "tube_long_tract": {
-   "audio": "5d35b9e643f34df5a09b7462febefcd1841532f8ca2247c9ef9bf5fb766e8748",
+   "audio": "cbbce2ae48ce1293e7c1bd2f422241250aa115dccd5464fd0fa0e6e4d3cbf455",
    "components": {
-    "aspiration": "ddde5d6109c1656db210b9b5724ed35f8fe6ed2cdbf296e3d18c71061e5aa13e",
+    "aspiration": "0b10c88cab5f7789010e256375649e618add62d39a08541e43e68f76aeeeb937",
     "cycles": "c40b2942636dd1734f3e0f519183ddf6928275653bfdc5927d045bee09b5b3a0",
-    "total": "b2de1048f17a4dc6aeb6d409eea26363d7a31abc5368bc4374bad498261a6b12",
-    "voiced": "34e9a6663c930ea1a5d5607add3a45ceb64e408c13ea33feb59c355694e22315"
+    "total": "bc1277731965eec57cc78a33e5d5db71466360a412d47a1238d813b599090dde",
+    "voiced": "78e2649492468ca22fc7791c6ec90fce52aebdee4eb1585ccb9a0f8065d6ddc9"
    },
    "labels": {
     "bandwidths": "14bf8d26378d6b361f6183e15454663b04b03bc4995c56c9e13098ee07cd6a0c",
@@ -600,17 +600,17 @@
     "voiced": "f38ad30015c45b832c11ccf267d57e13301bad94536a0668acffb998dcb8fb39",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "e6818e584abf5ecea83b0e3e762c0bad6f7539d5642b23fba5f4afa50970dd79",
+   "meta": "a996b168ab56502b3d9496d9389228c0703765f2bb7047adb513f97aaced00cf",
    "n": 16000,
-   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
   "tube_return": {
-   "audio": "827644f1b93389e40f149c426bb717e795105401fe9ad414abe21355905e5a2d",
+   "audio": "4f1f6a549fe23df096e4d52d1653d54589a0409e0cb67f133190c9d11cf4b82d",
    "components": {
-    "aspiration": "7e7c010ac6a170e4b2bd585ba9709cfa1f47bfbb133f29fcb2b1ade1ea81ed5f",
+    "aspiration": "f17c373125b2e8920a5e1e27bcb0d6c39cc7cc99cdb0a768c5d52c46bc615877",
     "cycles": "474b64574cd9819e9d180585d04f076ed2d2ffd9a84f02cd13a561a7522780a8",
-    "total": "fd0a39cb62116f57f6eb13c5e58c5ec694dfe564d81151e7883cce77f051ae74",
-    "voiced": "6a12c06036ae64398489cb25cc140a478ebe3ff3d924bb8dfd0762d6b26b95b6"
+    "total": "0ea3d1f64f6b2d75c62499d2e5c0eaeac4e75b9b96d16abc58abb5d5f7c8b81f",
+    "voiced": "3b8f02c7ce7f9f593832064c57439cbd96ca3d715d05edd05358ca2c9af8224f"
    },
    "labels": {
     "bandwidths": "d80525918487b8cfc6a358d87111c43c0b14e1d50fec2a81ddc41e202e745a2e",
@@ -626,9 +626,9 @@
     "voiced": "4af20abc91fa7f381d6864872d7cc7e7e322a5e7d4ac6f0e21b87a05a796c94f",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "6c432734c3d5ec6b3987cb9653710bff18e48efdaaf5a08c8b8dbd40d01b84ce",
+   "meta": "5f5970f29eb45fa88aabf765054e5393452ec804eb51132f34e5e11184a8fc6e",
    "n": 16000,
-   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
   "tube_whisper_clip": {
    "audio": "f9ebc5cbff12565ad0c7fd30b2e71b01ac81ad3a5a1a571a5e737b7a4ccbdd54",
@@ -658,7 +658,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "be775b9",
+ "commit": "2e7503a",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -711,7 +711,12 @@
    "commit": "be775b9",
    "date": "2026-12-05",
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+  },
+  {
+   "commit": "2e7503a",
+   "date": "2026-12-06",
+   "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   }
  ],
- "written": "2026-12-05"
+ "written": "2026-12-06"
 }
