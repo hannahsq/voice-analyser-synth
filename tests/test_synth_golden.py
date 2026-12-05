@@ -285,6 +285,8 @@ IGNORED_FIELDS = {
     **_ignored("D-160: off by default (every case unchanged), each from a generator of its own; test_synth_d160 checks "
                "that off reproduces the clip and that on changes only the bandwidths or the source",
                "p_wide_bw", "wide_bw_caps", "p_ra_offline", "ra_factor"),
+    **_ignored("D-191: off by default while D-191 runs (every case unchanged); test_interactive checks it removes the "
+               "Nyquist mode and leaves the load below the roll-off", "interactive_z_rolloff_hz"),
     **_ignored("D-190: the CHIMERA pulse's per-clip ranges on interactive clips: values only, `tube_chimera` covers "
                "the branch", "chimera_tension", "chimera_breathiness"),
     **_ignored("KL-only draws and the sustained-articulation timing: values only, `kl_*` and "

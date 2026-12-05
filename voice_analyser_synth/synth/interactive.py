@@ -219,14 +219,20 @@ def tract_frequency_responses(shape: TubeShape, f_hz: np.ndarray, sub_scale: flo
 
 
 def tract_responses(shape: TubeShape, fs: float = 16000.0, sub_scale: float | None = 1.0, n_ir: int = N_IR,
-                    n_fft: int = N_FFT, sub_gain: float = 1.0) -> TractResponses:
+                    n_fft: int = N_FFT, sub_gain: float = 1.0, z_rolloff_hz: float | None = None) -> TractResponses:
     """Impulse responses from the frequency responses sampled on an n_fft grid up to fs / 2. The tract and
     subglottal responses are causal and decay with their losses, so the periodic inverse transform is the
-    (band-limited) impulse response to within its decay over n_fft samples."""
+    (band-limited) impulse response to within its decay over n_fft samples. z_rolloff_hz (D-191): a raised-cosine
+    window on the load impedance from this frequency to zero at Nyquist, before the inverse transform (None: none). The
+    truncated discrete load can be non-passive at Nyquist (Σ z[k] (-1)^k < 0), which makes the coupled loop in `_render`
+    oscillate there; `h` isn't in the loop and is never windowed."""
     f = np.fft.rfftfreq(n_fft, 1.0 / fs)
     zf, hf = tract_frequency_responses(shape, f, sub_scale, sub_gain)
     # the Nyquist bin of a real sequence must be real: use its real part
     zf[-1], hf[-1] = zf[-1].real, hf[-1].real
+    if z_rolloff_hz is not None:
+        x = np.clip((f - z_rolloff_hz) / (fs / 2 - z_rolloff_hz), 0.0, 1.0)
+        zf = zf * 0.5 * (1.0 + np.cos(np.pi * x))
     return TractResponses(np.fft.irfft(zf, n_fft)[:n_ir].copy(), np.fft.irfft(hf, n_fft)[:n_ir].copy())
 
 

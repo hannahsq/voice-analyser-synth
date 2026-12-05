@@ -263,3 +263,20 @@ def test_sampler_return_option():
             off.append(a.audio)
             on.append(b.audio)
     assert on and any(not np.array_equal(x, y) for x, y in zip(off, on))
+
+
+def test_z_rolloff_leaves_the_load_below_it_and_zeroes_nyquist():
+    """D-191: the window touches the load impedance only from the roll-off up, and its Nyquist value is then near 0
+    (not exactly: the response is truncated to N_IR samples after the window, which leaves about 1 % of its size)."""
+    from voice_analyser_synth.synth import interactive, tube
+
+    shape = tube.TubeShape(np.full(40, 3.0), np.full(40, 0.4375))
+    a = interactive.tract_responses(shape)
+    b = interactive.tract_responses(shape, z_rolloff_hz=7000.0)
+    fa, fb = np.fft.rfft(a.z, interactive.N_FFT), np.fft.rfft(b.z, interactive.N_FFT)
+    f = np.fft.rfftfreq(interactive.N_FFT, 1 / 16000)
+    assert np.allclose(a.h, b.h)
+    assert abs(np.sum(b.z * (-1.0) ** np.arange(len(b.z)))) < 0.02 * np.abs(a.z).sum()
+    lo = f < 6000
+    # truncation spreads the window's effect as a near-constant offset: small against the load's own scale
+    assert np.max(np.abs(fb[lo] - fa[lo])) < 0.01 * np.max(np.abs(fa[lo]))

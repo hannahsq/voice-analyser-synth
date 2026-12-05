@@ -144,6 +144,10 @@ class SynthConfig:
     p_chimera_pulse: float = 0.0
     chimera_tension: tuple[float, float] = (0.2, 0.8)
     chimera_breathiness: tuple[float, float] = (0.0, 0.5)
+    # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
+    # (`interactive.tract_responses` z_rolloff_hz): without it about a third of interactive clips oscillate at Nyquist.
+    # None (for now; D-191 decides) leaves the load as it was; no draw
+    interactive_z_rolloff_hz: float | None = None
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
     # reproduces earlier sets
@@ -348,7 +352,7 @@ def _target_shape(spk: tube.TubeSpeaker, info: dict) -> tube.TubeShape:
                             pg=info["pg_cm"], pm=info["pm_cm"], perimeter_factor=spk.perimeter_factor)
 
 
-def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain):
+def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None):
     """Keyframed tract for the interactive source. The articulatory path (the fractional target index per control
     point, with the formants' raised-cosine transitions) is sampled at quarter steps; each keyframe is the area
     function blended between its two targets (`interactive.blend_shapes`), with its own impulse responses and poles.
@@ -384,7 +388,8 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain):
                     f[:k], b[:k] = pf[:k], pb[:k]
                 except RuntimeError:  # rare: this keyframe's labels stay NaN (masked in the loss)
                     pass
-        resp.append(interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain))
+        resp.append(interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
+                                                       z_rolloff_hz=z_rolloff_hz))
         kf_f.append(f)
         kf_b.append(b)
     kf_f, kf_b = np.log(np.array(kf_f)), np.log(np.array(kf_b))
@@ -675,7 +680,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                      for k in range(tract.N_POLES)], 1)
     bws = np.where(np.isfinite(formants), np.exp(logb), np.nan)
     if interactive:
-        kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain)
+        kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
+                                                                      cfg.interactive_z_rolloff_hz)
         tube_info["n_keyframes"] = len(kf_shapes)
     extras = tract.sample_extras(rng, length, cfg.p_nasal, cfg.p_subglottal)
     if interactive:  # the load already has the subglottal resonances: keep only the nasal pair (drawn first)
