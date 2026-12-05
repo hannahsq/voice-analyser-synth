@@ -18,7 +18,7 @@ def _nostril_response(shape, nas, port_cm, port_cm2, n_ir=1 << 15):
     fs = kl.FS * kl.OVERSAMPLE
     wall = np.array([tube.WALL_M, tube.WALL_B, tube.WALL_K, 1.0])
     u, _, un = kl._run(areas, *loss, lip, n_ir, np.r_[1.0, np.zeros(n_ir - 1)], 0.0, 0.0, wall, 1 / fs, DX, True, True,
-                       *kl._sub_args(None, kl.OVERSAMPLE), *kl._nasal_args(nas, nj, port_cm2, 1, kl.OVERSAMPLE))
+                       *kl._sub_args(None, kl.OVERSAMPLE), *kl._nasal_args(nas, nj, port_cm2, 1, kl.OVERSAMPLE), np.zeros(0), np.zeros(3))
     return np.fft.rfftfreq(n_ir, 1 / fs), np.abs(np.fft.rfft(un)), u
 
 

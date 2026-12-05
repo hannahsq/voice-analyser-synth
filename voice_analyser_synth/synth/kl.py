@@ -127,7 +127,7 @@ def _loss(x, c, i, d, loss_g, loss_z, loss_p, sx, sy):
 
 @njit(cache=True)
 def _run(areas, loss_g, loss_z, loss_p, lip, step, ag, p_sub, kv, wall, dt, dx, impulse, coupled,
-         sg_areas, sg_g, sg_z, lung, nj, n_areas, n_g, n_z, n_lip, helm):
+         sg_areas, sg_g, sg_z, lung, nj, n_areas, n_g, n_z, n_lip, helm, noise_w, noise_par):
     """The waveguide at the internal rate (time step dt, section length dx). areas (n_ctrl, N) per control frame, linear
     in between over `step` samples; loss_g (n_ctrl, N), loss_z (n_ctrl, N, K), loss_p (K,): each section's
     per-traversal loss filter (`_loss_filters`), one state per direction; lip (n_ctrl, 3) reflection filter
@@ -142,6 +142,10 @@ def _run(areas, loss_g, loss_z, loss_p, lip, step, ag, p_sub, kv, wall, dt, dx, 
     Nasal tract (nj >= 0): joined at oral junction nj by a three-way junction; n_areas (n_ctrl, Nn) port section first
     (its area the per-frame port opening), n_g / n_z its loss filters, n_lip (n_ctrl, 3) the nostrils' reflection
     filter; helm (junction, M, R, 1/C): the sinus resonator's neck volume velocity leaves at that nasal junction.
+    Glottal turbulence (len(noise_w) == M; CHIMERA's, `chimera_source`'s branch): a pressure jump across the first
+    junction above the glottis (CHIMERA: a source in the first pharynx branch), noise_par (gain, high-pass coefficient, low-pass coefficient) times (Re^2 - Re_c^2) / (1 + (Re^2 -
+    Re_c^2) / sat) above Re_c 1800, Re from the previous sample's flow and the glottal area, the white noise
+    noise_w through a first-order high-pass and a second-order low-pass; the sign follows the flow.
     Returns (lip volume velocity, glottal volume velocity, nostril volume velocity) per sample."""
     n_ctrl, N = areas.shape
     M = len(ag)
@@ -168,6 +172,10 @@ def _run(areas, loss_g, loss_z, loss_p, lip, step, ag, p_sub, kv, wall, dt, dx, 
     hu, hq = 0.0, 0.0  # sinus neck volume velocity and displaced volume
     u_lip, u_g, u_nose = np.zeros(M), np.zeros(M), np.zeros(M)
     wm, wb, wk, use_wall = wall[0], wall[1], wall[2], wall[3] > 0.0
+    has_noise = len(noise_w) == M
+    nz_hp, nz_l1, nz_l2, ug_prev = 0.0, 0.0, 0.0, 0.0
+    re_c2 = 1800.0 * 1800.0
+    re_sat = 12000.0 * 12000.0 - re_c2
     for t in range(M):
         c = t // step
         if c >= n_ctrl - 1:
@@ -204,6 +212,19 @@ def _run(areas, loss_g, loss_z, loss_p, lip, step, ag, p_sub, kv, wall, dt, dx, 
                 if rhs < 0.0:
                     ug = -ug
         u_g[t] = ug
+        ug_prev = ug
+        pn = 0.0  # glottal turbulence: the pressure jump across junction 0 (right side minus left)
+        if has_noise:
+            wn = noise_w[t]
+            nz_hp += (1.0 - noise_par[1]) * (wn - nz_hp)
+            nz_l1 += noise_par[2] * ((wn - nz_hp) - nz_l1)
+            nz_l2 += noise_par[2] * (nz_l1 - nz_l2)
+            if ag[t] > 1e-9:
+                re = abs(ug_prev) * 2.0 / ((MU / RHO) * np.sqrt(np.pi * ag[t]))
+                if re * re > re_c2:
+                    x = re * re - re_c2
+                    v = noise_par[0] * x / (1.0 + x / re_sat) * nz_l2
+                    pn = v if ug_prev >= 0.0 else -v
         nf[0] = _loss(rc * ug / a[0] + p_in, c, 0, 0, loss_g, loss_z, loss_p, sx, sy)  # GL-3: a closed glottis reflects
         if has_sg:  # trachea: the wave launched down from the glottis, two-port junctions, the lungs
             ntf[0] = _loss(a_t - zt * ug, 0, 0, 0, sg_g, sg_z, loss_p, tsx, tsy)
@@ -232,10 +253,12 @@ def _run(areas, loss_g, loss_z, loss_p, lip, step, ag, p_sub, kv, wall, dt, dx, 
             else:
                 den = yi + yj
                 p = (2.0 * (yi * fw[i] + yj * bw[i + 1]) - uw) / den if den > 0.0 else 0.0  # 0: both sides closed
+                if i == 0 and pn != 0.0 and den > 0.0:  # left pressure p, right p + pn, one volume velocity
+                    p -= yj * pn / den
             if use_wall:  # m dv/dt = P - b v - k x per unit area (semi-implicit Euler)
                 wv[i] += dt * (p - wb * wv[i] - wk * wx[i]) / wm
                 wx[i] += dt * wv[i]
-            nf[i + 1] = _loss(p - bw[i + 1], c, i + 1, 0, loss_g, loss_z, loss_p, sx, sy)
+            nf[i + 1] = _loss(p + (pn if i == 0 else 0.0) - bw[i + 1], c, i + 1, 0, loss_g, loss_z, loss_p, sx, sy)
             nb[i] = _loss(p - fw[i], c, i, 1, loss_g, loss_z, loss_p, sx, sy)
         # lips: the arriving wave through the reflection filter
         x0 = fw[N - 1]
@@ -343,7 +366,8 @@ def _nasal_args(nas: Nasal | None, nj: int, port_cm2: np.ndarray | None, n_ctrl:
 def render(shapes: list[TubeShape], ag_cm2: np.ndarray, pressure: float, glottis_depth_cm: float, glottis_length_cm: float,
            oversample: int = OVERSAMPLE, walls: bool = True, coupled: bool = True, subglottal: Subglottal | None = None,
            nasal: Nasal | None = None, port_cm: float | None = None, port_cm2: np.ndarray | float = 0.0,
-           n_sect: int | None = None, flow: np.ndarray | None = None, closable: bool = False) -> dict:
+           n_sect: int | None = None, flow: np.ndarray | None = None, closable: bool = False,
+           glottal_noise: tuple | None = None) -> dict:
     """Synthesise through the waveguide. shapes: one TubeShape per HOP frame (areas move linearly between them);
     ag_cm2: glottal area per sample at FS; pressure: subglottal (lung) pressure, dyn/cm^2; coupled False: no feedback
     from the tract into the flow (the subglottal system is then unused). subglottal: a `branches.Subglottal` below the
@@ -353,6 +377,8 @@ def render(shapes: list[TubeShape], ag_cm2: np.ndarray, pressure: float, glottis
     (-1 without a nose). n_sect: the section count (default `n_sections`). flow: a prescribed glottal volume velocity
     per sample (cm^3/s) through a rigid glottis instead of the flow from ag_cm2 (aspiration and whisper sources).
     closable: oral closures (module docstring; D-169).
+    glottal_noise: (gain, seed) for CHIMERA's glottal turbulence (`_run`; its gain 3.2e-6, band 300-3500 Hz,
+    normalised as CHIMERA to a 96 kHz reference); None (default) for none.
     """
     areas, loss, lip, length = _controls(shapes, oversample, n_sect, closable)
     fs_in = FS * oversample
@@ -361,9 +387,15 @@ def render(shapes: list[TubeShape], ag_cm2: np.ndarray, pressure: float, glottis
     kv = 12.0 * MU * glottis_depth_cm * glottis_length_cm**2
     wall = np.array([WALL_M, WALL_B, WALL_K, 1.0 if walls else 0.0])
     nj = -1 if nasal is None else port_junction(port_cm, areas.shape[1], section_length(oversample))
+    if glottal_noise is None:
+        noise_w, noise_par = np.zeros(0), np.zeros(3)
+    else:
+        noise_w = (np.random.default_rng(glottal_noise[1]).uniform(-1.0, 1.0, m) * 1.732)
+        noise_par = np.array([glottal_noise[0] * np.sqrt(96000.0 / fs_in), np.exp(-2.0 * np.pi * 300.0 / fs_in),
+                              1.0 - np.exp(-2.0 * np.pi * 3500.0 / fs_in)])
     u_lip, u_g, u_nose = _run(areas, *loss, lip, HOP * oversample, ag, float(pressure), kv, wall, 1.0 / fs_in,
                               section_length(oversample), flow is not None, coupled, *_sub_args(subglottal, oversample),
-                              *_nasal_args(nasal, nj, port_cm2, len(shapes), oversample))
+                              *_nasal_args(nasal, nj, port_cm2, len(shapes), oversample), noise_w, noise_par)
     rad = np.diff(u_lip + u_nose, prepend=0.0) * fs_in
     audio = resample_poly(rad, 1, oversample)[: len(ag_cm2)]
     return {"audio": audio.astype(np.float32), "ug": resample_poly(u_g, 1, oversample)[: len(ag_cm2)].astype(np.float32),
@@ -435,7 +467,7 @@ def frame_poles(shapes: list[TubeShape], oversample: int = OVERSAMPLE, walls: bo
             na = (nargs[0], nargs[1][c : c + 1], nargs[2][c : c + 1], nargs[3][c : c + 1], nargs[4][c : c + 1], nargs[5])
             u, _, un = _run(areas[c : c + 1], loss[0][c : c + 1], loss[1][c : c + 1], loss[2], lip[c : c + 1], n_ir,
                             np.r_[1.0, np.zeros(n_ir - 1)], 0.0, 0.0, wall, 1.0 / fs_in, dx, True, True,
-                            *_sub_args(None, oversample), *na)
+                            *_sub_args(None, oversample), *na, np.zeros(0), np.zeros(3))
             oral = TubeShape(areas[c], np.full(len(areas[c]), dx), shapes[c].perimeter_factor)
             if closable and closure_section(areas[c]) >= 0:
                 if nasal is None or port <= PORT_CLOSED_CM2:
