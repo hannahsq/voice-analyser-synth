@@ -150,6 +150,28 @@ def test_lf_area_pulse_gives_lf_flow_without_feedback():
         assert np.corrcoef(u, target)[0, 1] > 0.99
 
 
+def test_lf_area_pulse_solves_the_flow_law_at_every_phase():
+    """D-187: the area gives the LF flow through the static law everywhere, the smallest flows included."""
+    from voice_analyser_synth.synth.coupling import Glottis
+    from voice_analyser_synth.synth.interactive import KT
+    from voice_analyser_synth.synth.tube import MU, RHO
+
+    grid, tab = it.lf_flow_table()
+    ph = np.arange(20000) / 20000
+    for g in (Glottis(0.188, 0.0, 1.47, 0.32, 5800.0, 1.0), Glottis(0.07, 0.0, 1.0, 0.25, 12000.0, 1.0)):
+        ka, kv = KT * RHO / 2.0, 12.0 * MU * g.depth_cm * g.length_cm ** 2
+
+        def flow(a):
+            a = np.maximum(a, 1e-30)
+            qa, qb = ka / a ** 2, kv / a ** 3
+            return 2.0 * g.pressure / (qb + np.sqrt(qb * qb + 4.0 * qa * g.pressure))
+
+        for rd in (0.5, 1.08, 2.2):
+            gg = np.interp(ph * 2048, np.arange(2049), np.r_[tab[np.argmin(abs(grid - rd))], tab[np.argmin(abs(grid - rd)), 0]])
+            a = g.peak_area_cm2 * it.lf_area_pulse(ph, rd, g)
+            assert np.max(np.abs(flow(a) - flow(g.peak_area_cm2) * gg)) < 1e-6 * flow(g.peak_area_cm2)
+
+
 def test_sampler_lf_pulse_option_crosses_pulse_and_feedback():
     from dataclasses import replace
 

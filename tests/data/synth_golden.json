@@ -339,12 +339,12 @@
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
   },
   "kl_default": {
-   "audio": "bfc07b8a9d36f9974e2a98e207937c908334f374eb6a4b41fac7cab87f7605fe",
+   "audio": "2c6eedc9565ce938835ba05a8fc7a57fed36be4406a721150de8e57f90c64ebc",
    "components": {
-    "aspiration": "6b81893834887e950a1cd4b97132a75f1c84561438dca1b3f0dd165f8d0ff8e9",
+    "aspiration": "058804ebf1f3bdd85b15b6ebb87827eb20a6050a7535a94b4338736728047b0c",
     "cycles": "b4d81e69f76aebcad7703dfed1b764b9eeeb8224e4ac3a86392d5692d09ef093",
-    "total": "263f1e23ac7f046020c2c4fb41525fa478d5dfbe82ac731e9dce2b5dd5299ec7",
-    "voiced": "27f874e98a1ab7410a7e928178c3692be45c8677d97c094551ed1ea4ddf90333"
+    "total": "954ec6de05b1475a1478b1934f11e1859b757da9488b58a31815a4b7b19a3de3",
+    "voiced": "73cd7f0341a225bc20715504e90ddb7f26bcf2b82f43212afc7609a4882bdb41"
    },
    "labels": {
     "bandwidths": "7e874ece0230e4dffb2b05a43c9005affa39f140d1c4871bab734534beda011c",
@@ -360,9 +360,9 @@
     "voiced": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "214050e324cfde37b995fe196a9c907c19bf6eea9558ee373f7176d6c598dcf8",
+   "meta": "df7b811604640739319dd336041043cc8c3d7be8e6068ff77b6db47236cc2218",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-187: interactive.lf_area_pulse's area solve converged (Newton from above the root); KL clips drawing the LF-derived pulse change"
   },
   "kl_long": {
    "audio": "17f5ce49916a6be7ecd9a292cde1d631e119fd5fba2f544091b0f1a0ff26dcfa",
@@ -392,12 +392,12 @@
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
   },
   "kl_murmur": {
-   "audio": "323d583d406ec99e0b954147be84170720f7ccab8ff6a698028c9760a1087a03",
+   "audio": "cd1e4c4603e6be9f5f35dac0631005296c2727a3134bbd15e76a485e81b1e16d",
    "components": {
-    "aspiration": "da48bf7b9c997b542536c657697f955c60e07323414e05a274f2a96b56c968cd",
+    "aspiration": "013a7cf3dc30fe6cea05a3548758a35e7c0b3dbd5e75b6956cfc77b3e39fcbe1",
     "cycles": "909414cdec29fe9c2074ad4b1196b2a357f0641da33651ab3aabb5db9a9392ef",
-    "total": "92029fabc150959326b59d4254e4cb84f45e25edbfe1a336addce3682c0f3ea3",
-    "voiced": "7c25c14bd8fdbb2a2df17354c92ab9f013bc260ad53ec1c18f3b26411bdabd8b",
+    "total": "db944336f4dfc0c6d6158f6a64230ca91a7310adf28bb2b80852baf098bdede7",
+    "voiced": "7cc29478e7f34b68535c6513882c56d139fd2590e521008078de86911afabdd8",
     "whisper": "b975bbc8417f73badcea639cfa52c96c1e66bec7d1eec3c83d3f0d963a19991e"
    },
    "labels": {
@@ -425,9 +425,9 @@
     "voiced": "a96c4a195e1827a289aa9e97485fef7a6703a44ac11a91afb88738bd02518a28",
     "whisper": "5cc7775852253c9c48ff1584d7e5da3251ab6d1eb91b59bca2fd02a0a48b950a"
    },
-   "meta": "7c9df7fa818c75ea022671957936d2e89f848171017820bc805e170f5749f60d",
+   "meta": "776e99ba8537d7311974380d4c440fdf3cf444c8cccf918f94ea97f2da4ea68f",
    "n": 24000,
-   "reason": "D-169: new case kl_murmur (nasal murmur targets in the KL waveguide); every existing case unchanged"
+   "reason": "D-187: interactive.lf_area_pulse's area solve converged (Newton from above the root); KL clips drawing the LF-derived pulse change"
   },
   "tube_articulation": {
    "audio": "12bccab66903189821f89bb1e050510c4c5f85fa65fb3dd8e5639723dfd566db",
@@ -582,7 +582,7 @@
    "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
   }
  },
- "commit": "9cdd8f6",
+ "commit": "2ef0e97",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -615,7 +615,12 @@
    "commit": "9cdd8f6",
    "date": "2026-12-02",
    "reason": "D-169: new case kl_murmur (nasal murmur targets in the KL waveguide); every existing case unchanged"
+  },
+  {
+   "commit": "2ef0e97",
+   "date": "2026-12-05",
+   "reason": "D-187: interactive.lf_area_pulse's area solve converged (Newton from above the root); KL clips drawing the LF-derived pulse change"
   }
  ],
- "written": "2026-12-02"
+ "written": "2026-12-05"
 }

@@ -174,9 +174,12 @@ def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis) 
         return 2.0 * p / (qb + np.sqrt(qb * qb + 4.0 * qa * p))
 
     u = flow(a_pk) * g
-    # P A^3 - ka U^2 A - kv U = 0: Newton from the Bernoulli-only area (an upper bound of nothing, a good start)
-    a = np.maximum(u / np.sqrt(2.0 * p / (KT * RHO)), 1e-12)
-    for _ in range(30):
+    # P A^3 - ka U^2 A - kv U = 0: Newton from above the root, the Bernoulli-only plus the viscous-only area (D-187:
+    # from the Bernoulli-only area, 30 steps didn't converge where the flow is below about 1e-5 of its peak, leaving
+    # areas up to 0.17 of the peak instead of 0.002 and a flow spike of up to 12 % of peak at every period boundary);
+    # from above, Newton on this increasing, convex cubic converges monotonically
+    a = np.sqrt(ka / p) * u + np.cbrt(kv * u / p) + 1e-12
+    for _ in range(60):
         f = p * a ** 3 - ka * u ** 2 * a - kv * u
         a = np.maximum(a - f / (3.0 * p * a ** 2 - ka * u ** 2), 1e-12)
     return np.where(g > 0, np.minimum(a / a_pk, 1.0), 0.0)
