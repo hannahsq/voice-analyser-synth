@@ -123,7 +123,8 @@ def test_sampler_interactive_clips():
     F, B = tube.poles(shape)
     assert np.allclose(a.labels["formants"][0, :3], F[:3], rtol=1e-6)
     assert np.allclose(a.labels["bandwidths"][0, :3], B[:3], rtol=1e-6)
-    assert np.isnan(a.labels["source_h_db"]).all()
+    # D-190: the source label is the clip's harmonic comb (`source_comb`), no longer NaN
+    assert np.isfinite(a.labels["source_h_db"]).all() and np.array_equal(a.labels["source_h_db"], a.labels["source_h_db40"][:, :8])
     # the control arm: same draws and labels, no feedback, different audio
     c = generate(3, SynthConfig(p_tube=1.0, p_interactive=1.0, p_subglottal=0.0, duration_s=(1.0, 1.0),
                                 interactive_coupled=False), 5)

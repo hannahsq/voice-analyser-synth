@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from voice_analyser_synth.synth import chimera_source as cs
-from voice_analyser_synth.synth import coupling, glottal, kl, kl_set, source_comb, tube
+from voice_analyser_synth.synth import coupling, glottal, kl, kl_set, sampler, source_comb, tube
 
 
 def _glottis(gap_offset: float | None = None):
@@ -65,3 +65,39 @@ def test_chimera_pulse_off_leaves_the_clip_and_on_changes_only_the_source():
         assert s40.shape == (len(clip.labels["t"]), 40) and np.isfinite(s40).all()
         assert np.array_equal(clip.labels["source_h_db"], s40[:, :8])
     assert not np.allclose(a.labels["source_h_db40"], c.labels["source_h_db40"])
+
+
+def test_rosenberg_comb_follows_the_closure_draw():
+    """D-190: the interactive tube's closure-depth draw (`interactive_closure`) sharpens the closure, so the comb's
+    upper harmonics rise against the plain Rosenberg pulse's."""
+    g = _glottis()
+    plain, sharp = source_comb.rosenberg_comb(1.0, 1.5, g), source_comb.rosenberg_comb(1.0, 1.5, g, closure=3.0)
+    assert (sharp[19:] - sharp[0]).mean() > (plain[19:] - plain[0]).mean() + 1.0
+
+
+def _tube_cfg(**kw):
+    return replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, **kw)
+
+
+def test_cascade_clips_get_lf_table_to_h40():
+    c = sampler.generate(0, replace(sampler.SynthConfig(), p_tube=0.0), seed=4)
+    s40 = c.labels["source_h_db40"]
+    assert s40.shape == (len(c.labels["t"]), 40) and np.isfinite(s40).all()
+    assert np.array_equal(s40[:, :8], c.labels["source_h_db"])
+
+
+def test_tube_chimera_pulse_off_leaves_the_clip_and_on_changes_only_the_source():
+    a = sampler.generate(2, _tube_cfg(), seed=5)
+    b = sampler.generate(2, _tube_cfg(p_chimera_pulse=0.0, chimera_tension=(0.9, 0.9)), seed=5)
+    assert np.array_equal(a.audio, b.audio)
+    c = sampler.generate(2, _tube_cfg(p_chimera_pulse=1.0), seed=5)
+    assert a.meta["tube"]["pulse"] in ("rosenberg", "lf") and c.meta["tube"]["pulse"] == "chimera"
+    assert set(c.meta["tube"]["chimera"]) == {"tension", "breathiness", "body_scale"}
+    assert not np.array_equal(a.audio, c.audio)
+    for key in ("f0", "voiced", "formants", "length_cm"):
+        assert np.array_equal(a.labels[key], c.labels[key], equal_nan=True), key
+    assert np.isnan(c.labels["rd"]).all() and not np.isnan(a.labels["rd"]).any()
+    for clip in (a, c):
+        s40 = clip.labels["source_h_db40"]
+        assert s40.shape == (len(clip.labels["t"]), 40) and np.isfinite(s40).all()
+        assert np.array_equal(clip.labels["source_h_db"], s40[:, :8])

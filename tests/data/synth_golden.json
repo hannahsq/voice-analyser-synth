@@ -18,13 +18,14 @@
     "rd": "1977b20f79326441c3cba25520a0ef904afdd1ac4d9cf1d3cd695a31406025e1",
     "sonorant": "0e749c8affe7d4fc8d70a1683f99e2adf4f2ba921ab70c66ae9c86edb694b98e",
     "source_h_db": "74c0abced6110b8d875f2cbf98456832aaa22d227c1ccc4bb8b17a1429fdf384",
+    "source_h_db40": "c7ef34fbf38dd032333a885a7b6e5679192211c38a51ac1c64512c58dcea1696",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "0e749c8affe7d4fc8d70a1683f99e2adf4f2ba921ab70c66ae9c86edb694b98e",
     "whisper": "94a1883273e464ca30df515608b1518970bd53f3958b44cf2714d03ca78f0581"
    },
    "meta": "eb3d64cdacc838e08acf6616dc3b0dd3735407ac10ccc028efa43b3d03e65fdb",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_channel": {
    "audio": "63cb607b65224694b3ffd3683ae019db38ef423749f9bacbf2768064e8cd0e42",
@@ -48,13 +49,14 @@
     "rd": "e7733ce055036b04746f5e6d98612a8194eac247cb331557a93a8f24ce4a10ef",
     "sonorant": "5378ec1947027efd4df0a59b2cbd3f48be6505ebfb46bb72f155177e2121f498",
     "source_h_db": "be1de6b24c371ad403202f891c8a0d3c75d3b61eef470e281e728dd9be9f42f6",
+    "source_h_db40": "afb2af22e4339209d5836fc1067f0ba2342cb247113031c81028980a553f552f",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "5378ec1947027efd4df0a59b2cbd3f48be6505ebfb46bb72f155177e2121f498",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "2072918d0e377561c2d0296d1f5c064f939bbc27fa643721a05b2d8e1459a191",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_coupled": {
    "audio": "4619b9f063be166b5464b5c4247b858ad9b7e73eb8647f6c9240487d76b00316",
@@ -73,13 +75,14 @@
     "rd": "e9ad2f2be66092b0dd5f5d79c90a194f8b99482654ad9eb33e084ca690ee227a",
     "sonorant": "e64ce157178748d0cea5ff3ab39fb9d0511275d55fe0ae6fb4b924ab69d890d8",
     "source_h_db": "66516d9601bb051dca87435b0ff9cd45845760c02ad9639225ab3532587ff989",
+    "source_h_db40": "cbaeba3c5b59cd3a7a064e2dba4857d603ee72ff909cd63e2eddf77aca8fed06",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "e64ce157178748d0cea5ff3ab39fb9d0511275d55fe0ae6fb4b924ab69d890d8",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "85e3176e1142f3c3d13146d9d0908d4d0928688c2259017cb14f59129c578cd3",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_default": {
    "audio": "5561f85ae3a8269913a490e7b03d4d462674587a2a6fba7520c3228cbef205b5",
@@ -98,13 +101,14 @@
     "rd": "9ea407aed6adee6258c257e4cba9bce2c10debd4f2fc2401a694a68d15b5b91a",
     "sonorant": "ea5fbd80a8782c496b45a43cfe8ad814010ef86cbee267e3a38445808faf476b",
     "source_h_db": "a038b510fbc75482539aaf3a87bdcd06dc6def7a6845b67d4dac9ad860f6a990",
+    "source_h_db40": "d4f47acc363d34e5686268844629c9527649384bb9cfecc18cf8a5ac62cc2fda",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "ea5fbd80a8782c496b45a43cfe8ad814010ef86cbee267e3a38445808faf476b",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "141f6139978dbc1aaeddc6c142097f77a9a465478edaf2795324e86e6caacfb1",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_f0_length": {
    "audio": "761e38f9f3cf850ed9dee4cea0aa2740821dd86fc3f3a66e4c0518c726978b95",
@@ -123,13 +127,14 @@
     "rd": "d5b43ebf37a2cb70e664ab2b162ca816a7ba44bd4c916b7bef2c60c17699d5ed",
     "sonorant": "e64ce157178748d0cea5ff3ab39fb9d0511275d55fe0ae6fb4b924ab69d890d8",
     "source_h_db": "b948a44c5acd1742c3dc024a1a749c787ec6de710f3f0e6ed320f9b48eccd9ae",
+    "source_h_db40": "5dda66550189027bad1b1e7c6aa1e0bef33bdb85fea1fad05a0e84c2661eafc1",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "e64ce157178748d0cea5ff3ab39fb9d0511275d55fe0ae6fb4b924ab69d890d8",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "c99364a80d97f2b44488ad3d1c3594ddbcc054d964a994b8c46b79a04c21a6a1",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_frication": {
    "audio": "afeefc5047594e15c379549230698074f5059786f7707d37759513b7846c0234",
@@ -149,13 +154,14 @@
     "rd": "dd05adae97eec1cb263fb125e4fbb2f5ee56bc6a89a5d5a07275fe69c8bbfec5",
     "sonorant": "799eeeaf66050ae0c5ebded56a91bb05e2f34d35d64933cc6827e6d26affb673",
     "source_h_db": "9b7e147bb9d7236b15ae62601c11e0ad39e2239680acd10565294dc6d8f3891f",
+    "source_h_db40": "050051b1b5c80e80325c1737888cbafc8af7c9416e3186f357c1f54edb88781d",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "799eeeaf66050ae0c5ebded56a91bb05e2f34d35d64933cc6827e6d26affb673",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "5bc6e716457d6f248eb11d0d639042e7649e398a39e26845b1522e90780f1447",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_h_amp": {
    "audio": "606519b69db495bf6dd2843fd0267226db5264b83cb3608021d4e37fe63a8494",
@@ -175,13 +181,14 @@
     "rd": "5f85c30b0694d7a8a268731d7d705da849a44a36f7917e5ab7060ba16742d3ed",
     "sonorant": "0028dbbfe280c6be0c081bf4aee0b4b7a46710f834b2c5f8d5d468717c7d461a",
     "source_h_db": "074aa02f0d3fec6ae87ee26b30a973747445185690a33c644231867c350b0498",
+    "source_h_db40": "72856ced719e0afd0e0765df8fa816ff2a76f69be6ad2a2ed6e1aa2059dcab3d",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "40b46c30de0a340ddf20839cec2a005b4a1cd1bc7d160d2af2928a0b2b989ddd",
     "whisper": "31d92103cf1506360e7b92dd1ea388fad6167e17e4c7357f1709de301940b9bd"
    },
    "meta": "e824ad7bf53a1fbe13c9a79bf743bdd943ab4f25ea8b0e3a5ca41b22027814ff",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_long": {
    "audio": "1a4151e9e3a0726d61015d73fd82e213ac1d3c029883c3d90e3f2655dd80197f",
@@ -201,13 +208,14 @@
     "rd": "012983262a97ebd5353bc9bdbdc2334a279a41cf1474fa5257b4181077f8bdc3",
     "sonorant": "b6cfbbea57bf87786088460e8b679d010fc4f2214b03efd830976f25c3f6f1d8",
     "source_h_db": "30aceb05eaedf2c1713a2e51be554beaaffc81d053400f597f9dbe8d923731e8",
+    "source_h_db40": "27d549f08d0912ffc4bb16056c08900cc76fcec0fdfef6a19c8f3114ff59ebbc",
     "t": "2378d59aab2a9d42a79ca020acfa329bced2d0e2532a88b5abad833654e6ce58",
     "voiced": "213379898c459e64404d3836ac4ef668122fe46758b8f9c6e42bf66754a5ce80",
     "whisper": "29e6a5b9d26b41646d5f00c0e1d26c855bf9ba3e7452c9e743fa0b9c77a15e34"
    },
    "meta": "98609917fd98c52de43783741837e2fedc1945c0564303bf3f569fd81940b4f9",
    "n": 48000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_population": {
    "audio": "3ba9bc8a1b19fde518ab4e41ce4c43a454d2a6abe4fe1eb1afb720dbbe770521",
@@ -226,13 +234,14 @@
     "rd": "2aff905b29d14d8d29a35189e03f5462b759aca3866f7403b8604d0e559ba85a",
     "sonorant": "6f6968d4e858ffe5ce72236cc513bb5a72bb49ceb91cca13d8b0787d80cfc442",
     "source_h_db": "242131114a845aa6d23f9a4d25a4c47ff80a67c278f88fec7a67fa3f6cac3fc8",
+    "source_h_db40": "c7de8b87465d724a735db44595a48bf5357525efe5e248fbb2a405933351efdb",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "6f6968d4e858ffe5ce72236cc513bb5a72bb49ceb91cca13d8b0787d80cfc442",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "e50ed68f8684bcc42cb19b240863076a84b4f071c488665c39474184e08eeb6b",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_short_tract": {
    "audio": "303a26a9dc4e71520859ce014c2b07fc13ae6ffa577181298c2b34ae6e464916",
@@ -251,13 +260,14 @@
     "rd": "2999bbd4dfc4ea8dc4dcb21453b5b18ce595f0cc94da6c3d3effae95916bba4e",
     "sonorant": "f38ad30015c45b832c11ccf267d57e13301bad94536a0668acffb998dcb8fb39",
     "source_h_db": "3e5c039f830a220f3df20cfef9082a99746d0900bb98809f0ace46c1d51043fe",
+    "source_h_db40": "cee120df90c7b3a4e52c0385b3fa4538e1448ded2eb9c9e13a74038b95965c6e",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "f38ad30015c45b832c11ccf267d57e13301bad94536a0668acffb998dcb8fb39",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "659ac5fb4fcc8c90f950e4753bb3051711a9ff1208c23da63f3bb7337f5313d0",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_whisper_legacy": {
    "audio": "d4df1bb2e9d214825baadc857524bfc09bbedf7182e8158c630f0c5ce7db19fc",
@@ -278,13 +288,14 @@
     "rd": "df6a7bc67b3a4e5a9582d6c7e5664e35e58dca22b380a9ff35478b6596d49b54",
     "sonorant": "9d03c44fa664ce8306bb2916266ff705fa674d3db8fb85d679909bd65c3c0e5d",
     "source_h_db": "75b668fc86e39045e3aaa963ebeb4fc4045032a9cb06ca759f4a8f38cec5714f",
+    "source_h_db40": "9838eea005748f7bf4dff0518bb3f961807f90c56d5bf2de04d20c0a56d607ee",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "2f441e2223998ad7935b7ce396ec58428b4b5250e1fb59442121ffbbcf8f1bd7",
     "whisper": "47b5c9381be697c4f7c86f24be4225b7f32a97d163ec9a288b18a7d4a305a2f1"
    },
    "meta": "eeb2505414a1b87cde92f35fe840f8d1bfe8b23a8adc510a29e479eecdeb6faf",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "cascade_whisper_tilt": {
    "audio": "6c29f0cbf1bab7623db517457cde461004b9b7bc5fc0e87ebd654f65217d68ad",
@@ -304,13 +315,14 @@
     "rd": "0cb1665cfd243bd7ec1bdf0e29cc9a3a96e2ddbe112954915e8c42aa7b5547b9",
     "sonorant": "5809152ef49f95ba0a2b9671a5d02752d7cc121499e5e7c290c10b93f8432a28",
     "source_h_db": "63ae5659a9a1e9815716af924c3163b2ca9f8fbda726ab24b23df9a991c9211f",
+    "source_h_db40": "b9bd051721e7ab1aece198971978a6117079170b3eb472ce70eb3c84e58fac41",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "3a208697c426e7db9fb4428d27fa40ba0b16f6b801978f0888940a144ed667dc",
     "whisper": "37df4288e3e60cad551a01db262975f27ea7f349124f0a21fcc81b64e5484012"
    },
    "meta": "3c341f042217c300d7d91755b7da63fb020275198741a25aab8989ea2cca2f65",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "kl_area_return": {
    "audio": "23d92fb407a1704b06c66ac78361cb60a5074b0db8f65e4ba2600b575f12f603",
@@ -477,14 +489,42 @@
     "length_inst_cm": "b865b0beefb7b98c19dbc598738f5d46f3df5a0722c1410373b830b8a0a0ae21",
     "rd": "bd0db9a5bfee854104bb0b05eafdc5940b9dc7e96abeef4f3d757291e5688b82",
     "sonorant": "8ccf0d6ef9bd9e4f2479b5787f4e4501bd6bce51c94158ea42505acde69cbb10",
-    "source_h_db": "f698861c67f17d8c61133f6d9f64d9f4f0dc76e749f61d53765fa9c8ac6f038b",
+    "source_h_db": "5d72955632d19c1aed1fded53d29e0b01f0fd94b6b31563f809b5d974061638f",
+    "source_h_db40": "aadc17c5e088f116a356153bcddd053717cbad4e55b76cb052fbbc3ca1a6e2ab",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "78da2b15560c5f4f822ab295587a1177d036622822082cc699fdfe48462295f1",
     "whisper": "a10ed9eaaa7a674875784d30860d877fb122fc6b742fa8c794230c41ff5834c8"
    },
    "meta": "938c4fe7ffaba50f17028f20fb5e9e355b49d91dd04a5b1a02fa19da73a704a7",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
+  },
+  "tube_chimera": {
+   "audio": "43586800b476d96d32ed656c80bbbb5f32fa0ffc112da1c449b7a5588245ffd8",
+   "components": {
+    "aspiration": "3f57960b5a361a99621a312378684bced1b8d4587f491dcde2af9300e473b2f2",
+    "cycles": "c38010c7b64b40c7e7e6739dc318c82499ed95d8ca47dc96c87a93cf2997a4e1",
+    "frication": "ef5dedc2c92775950aa80fec7052cf56f95cca1a6ffb20d8cc752cf4f1e13379",
+    "total": "46a21785b50e1a15d867cb1a4579827ac0475a288ca631ce953d4efcfb2cf497",
+    "voiced": "40380d3506693f0868a10c49b0e848182472fba306387b1463124c3c20343456"
+   },
+   "labels": {
+    "bandwidths": "e35a1f7ff5fd027cd0c9c5302cd3baedd25e32d39147918931c21f6bea305560",
+    "f0": "7b405a87319419e178493c5a3cf947fd5f550d50f190e6e84575f7d55bc5b48b",
+    "formants": "663819fb20d90233e0ec45a96132d085db02b8791798318ce67f19698ebad70a",
+    "length_cm": "c5c6433d6681ddfbb6eb7520dcdc5a1ebca92fc238c152d573dd9f20d53819a9",
+    "length_inst_cm": "5379ccecd4afb0325248f5fb1a81d4e1960f680ee31687628a6004d1d0ffa7d2",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
+    "sonorant": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
+    "source_h_db": "23c7a4fd01c1e9cea96f55db84578a02ede27840bffafd15f4e71510c9994306",
+    "source_h_db40": "064ff55a6e341c0f0b5c8c8703322ee2af2775c987b32a913059a852b6692a87",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "9332d59288650f09b235142c3f5e9a4a115319b49974a2c84d8b41f0f477bf4a",
+   "n": 16000,
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "tube_default": {
    "audio": "05c4b9694a31eca5815286a5bdbfb92f3a16fe8fc3e85fe590a9168fd5975099",
@@ -502,14 +542,15 @@
     "length_inst_cm": "fb2d202d907e1d6da85657be21aa7af9a6e939f30de2fa6a3c8594fa4cc003ad",
     "rd": "d2e368f851e62e0af3a604181424b2a9154809d962ae2af75a0a80958eaf24b1",
     "sonorant": "78ef0b3a381aaeb4c411194d29d4ff03e350eb2614ff0b315d64798d832d632f",
-    "source_h_db": "f698861c67f17d8c61133f6d9f64d9f4f0dc76e749f61d53765fa9c8ac6f038b",
+    "source_h_db": "d08527ea29e9ebec2d08186a29cf5c0e029835508b7b2d723ef406c5f766699d",
+    "source_h_db40": "6824d7217f4bdadae52d8b0867e4ab9621818d18ee35937955e94554294a330b",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "78ef0b3a381aaeb4c411194d29d4ff03e350eb2614ff0b315d64798d832d632f",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "c5b77a80923eb25257cab77ad2cdd63773069908c0dd69f452a37a2057929b92",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "tube_extras": {
    "audio": "7770437f64bb1219cf3b26b0c52ee27ba2a2c532fd37d028facdb518ece6b41a",
@@ -527,14 +568,15 @@
     "length_inst_cm": "ff346eca4e12e0cb769265b7b7aa9ea6bfe683c6cf839b5645d3f1f30d05c4b8",
     "rd": "500710179f5a21b8fe59584aa5a8ad141aeb7320fafb3f3da19064301178baba",
     "sonorant": "a1bc842236e96b834162962e9acd293d6fb8c489a3779f4bbb4a565b628f3859",
-    "source_h_db": "f698861c67f17d8c61133f6d9f64d9f4f0dc76e749f61d53765fa9c8ac6f038b",
+    "source_h_db": "b67748cc0748c520a8e216908687f0b9ca77d172eac4d5c4f62d0d9452aa998d",
+    "source_h_db40": "5ad7525bcccbee7b738988140c73ee38d90fd9950d06def15f1b46b9ee6dba46",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "a1bc842236e96b834162962e9acd293d6fb8c489a3779f4bbb4a565b628f3859",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "bfc9412921cccd474a86103457a797a6b6d62ae17f18cd13b4061383462f63c3",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "tube_long_tract": {
    "audio": "5d35b9e643f34df5a09b7462febefcd1841532f8ca2247c9ef9bf5fb766e8748",
@@ -552,14 +594,15 @@
     "length_inst_cm": "ed4c7f853c52a86f6c8773ab19e8edb5176370721788d39cc2e8add8db271e2c",
     "rd": "ac76cbdd7119462addad0ae9cc07b307506c1272ba90163c55deba22de589638",
     "sonorant": "f38ad30015c45b832c11ccf267d57e13301bad94536a0668acffb998dcb8fb39",
-    "source_h_db": "f698861c67f17d8c61133f6d9f64d9f4f0dc76e749f61d53765fa9c8ac6f038b",
+    "source_h_db": "a89a5ec45fa09c5ddf274176146ca4315989d087f41882ad0b63ae75b1dc39c6",
+    "source_h_db40": "a1fbd7498f5c86ca0507e253a4bd34237a16820fcdcb61bdff2446a46a54c8d7",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "f38ad30015c45b832c11ccf267d57e13301bad94536a0668acffb998dcb8fb39",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "e6818e584abf5ecea83b0e3e762c0bad6f7539d5642b23fba5f4afa50970dd79",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "tube_return": {
    "audio": "827644f1b93389e40f149c426bb717e795105401fe9ad414abe21355905e5a2d",
@@ -577,14 +620,15 @@
     "length_inst_cm": "648a7802656f79f5c372c11f0ecc4bd128749b218d9ea49caabdde15b8a44d1c",
     "rd": "5efa5a441c6bcbf4c72f613c99acc13ebe4a48433cd7ffa7cded625f255edb68",
     "sonorant": "4af20abc91fa7f381d6864872d7cc7e7e322a5e7d4ac6f0e21b87a05a796c94f",
-    "source_h_db": "f698861c67f17d8c61133f6d9f64d9f4f0dc76e749f61d53765fa9c8ac6f038b",
+    "source_h_db": "7b39609b96e1fad65cef0f0de2ecbddb7117dc0745bc6a459e0824d6ec2bc53d",
+    "source_h_db40": "041f93924a58cf0d9661cf3d51bf86077e0dae441e707b0d3a70e8bae34fcdd3",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "4af20abc91fa7f381d6864872d7cc7e7e322a5e7d4ac6f0e21b87a05a796c94f",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
    "meta": "6c432734c3d5ec6b3987cb9653710bff18e48efdaaf5a08c8b8dbd40d01b84ce",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
   "tube_whisper_clip": {
    "audio": "f9ebc5cbff12565ad0c7fd30b2e71b01ac81ad3a5a1a571a5e737b7a4ccbdd54",
@@ -603,17 +647,18 @@
     "length_inst_cm": "039370ce8e0698c5d0841f41f5f3d303310e99fb854aad19fca329575bb16049",
     "rd": "20b007606ce50a89d6fa8009fb6d13bb2200704ee8f57455eeaadcd23cd1c713",
     "sonorant": "68aae8526884d269b0a289c7e8d36b076a9aaa46759f0b56b99e83bd1142d995",
-    "source_h_db": "f698861c67f17d8c61133f6d9f64d9f4f0dc76e749f61d53765fa9c8ac6f038b",
+    "source_h_db": "4d71451041f3dc7caf4560096081d16038d88d390ffabb40e0bfa54319025530",
+    "source_h_db40": "5eef7db05a45377d342eeaecd357629ec5d53359fe445e294b2070130b6ea664",
     "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
     "voiced": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56",
     "whisper": "68aae8526884d269b0a289c7e8d36b076a9aaa46759f0b56b99e83bd1142d995"
    },
    "meta": "26f1b6ee6432243cc02935bff1093c0cb68884884d0fc6fb48385560ff9130d5",
    "n": 16000,
-   "reason": "D-064: whisper level fix, anchored to the as-is render's broadband power"
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "209705c",
+ "commit": "be775b9",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -661,6 +706,11 @@
    "commit": "209705c",
    "date": "2026-12-05",
    "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
+  },
+  {
+   "commit": "be775b9",
+   "date": "2026-12-05",
+   "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  ],
  "written": "2026-12-05"

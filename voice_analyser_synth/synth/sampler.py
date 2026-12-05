@@ -138,6 +138,12 @@ class SynthConfig:
     # more pressed, flatter source above 1 kHz), log-uniform in this range; None draws nothing (1), so earlier sets
     # reproduce (D-026, train_v2s)
     interactive_closure: tuple[float, float] | None = None
+    # D-190: CHIMERA's area pulse (`chimera_source`, as `kl_set`'s since D-189) per interactive clip, drawn in its own
+    # generator, tension and breathiness uniform per clip; the tube's aspiration stays. 0.0 draws nothing, so earlier
+    # sets reproduce
+    p_chimera_pulse: float = 0.0
+    chimera_tension: tuple[float, float] = (0.2, 0.8)
+    chimera_breathiness: tuple[float, float] = (0.0, 0.5)
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
     # reproduces earlier sets
@@ -589,6 +595,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     use_tube = cfg.p_tube > 0 and rng.random() < cfg.p_tube  # no draw at p_tube = 0, so cascade-only seeds reproduce
     tube_info, glottis, c_scale = None, None, None
     interactive, area_sq, sub_gain, feedback, closure = False, None, None, None, 1.0
+    chimera = None  # D-190
     if use_tube:
         spk = tube.sample_speaker(rng, length)
         # no draw at p_interactive = 0 or p_coupling = 0, so earlier sets reproduce
@@ -602,6 +609,19 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                 area_sq = None  # LF-derived pulse
             if cfg.interactive_closure is not None:
                 closure = float(np.exp(rng.uniform(*np.log(cfg.interactive_closure))))
+            if cfg.p_chimera_pulse > 0:  # D-190: own generator, so the clip's other draws stay
+                g190 = np.random.default_rng([seed, index, 190])
+                if g190.random() < cfg.p_chimera_pulse:
+                    from dataclasses import replace as _replace
+
+                    from . import chimera_source
+                    from .kl_set import chimera_body_scale
+
+                    tension, breath = float(g190.uniform(*cfg.chimera_tension)), float(g190.uniform(*cfg.chimera_breathiness))
+                    chimera = {"src": _replace(chimera_source.ChimeraSource.from_voice(
+                        glottis.pressure / chimera_source.CM_H2O, breathiness=breath, tension=tension,
+                        body_scale=chimera_body_scale(length)), drift=0.0), "seed": int(g190.integers(0, 2**31 - 1)),
+                        "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length)}}
         elif cfg.p_coupling > 0 and rng.random() < cfg.p_coupling:
             glottis = coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
             c_scale = float(rng.uniform(*cfg.coupling_scale))
@@ -615,7 +635,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         tube_info = {"speaker": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in asdict(spk).items()},
                      "targets": [d[2] for d in drawn], "glottis": asdict(glottis) if glottis else None,
                      "coupling_scale": c_scale, "interactive": interactive, "feedback": feedback, "area_sq": area_sq,
-                     "pulse": (None if not interactive else "lf" if area_sq is None else "rosenberg"), "closure": closure,
+                     "pulse": (None if not interactive else "chimera" if chimera else "lf" if area_sq is None else "rosenberg"),
+                     **({"chimera": chimera["meta"]} if chimera else {}), "closure": closure,
                      "return": bool(interactive and cfg.interactive_return), "sub_gain": sub_gain}
     else:
         targets = np.array([tract.sample_formants(rng, length, cfg.p_uniform_formants, cfg.p_cluster,
@@ -694,7 +715,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                                               coupled=feedback, closure=closure, ret=cfg.interactive_return,
                                               asp_tilt_db_oct=cfg.asp_tilt_db_oct,
                                               whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
-                                              whisper_level=cfg.whisper_level)
+                                              whisper_level=cfg.whisper_level, chimera=chimera)
     else:
         comps = synthesize(traj, rng, jitter=jitter, shimmer_db=shimmer, hnr_db=hnr, coupling=coupled,
                            asp_tilt_db_oct=cfg.asp_tilt_db_oct, whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
@@ -709,6 +730,18 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     fi = np.arange(0, n - 1, hop_ctrl)
     voiced = voice_env[fi] >= 0.5
     whispered = np.maximum(whisper, h_env)[fi] >= 0.5
+    comb40 = None
+    if interactive:  # D-190
+        from . import source_comb
+
+        if chimera:
+            comb = source_comb.chimera_comb(chimera["src"], glottis)
+        elif area_sq is None:
+            comb = source_comb.lf_area_comb(float(np.mean(rd)), glottis)
+        else:
+            comb = source_comb.rosenberg_comb(float(np.mean(rd)), area_sq, glottis, ret=cfg.interactive_return,
+                                              closure=closure)
+        comb40 = np.tile(comb.astype(np.float32), (len(fi), 1))
     labels = {
         "t": fi / 1000.0,
         "f0": f0[fi],
@@ -717,10 +750,12 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         "whisper": whispered,
         "formants": formants[fi, :N_LABEL_FORMANTS],
         "bandwidths": bws[fi, :N_LABEL_FORMANTS],
-        "rd": rd[fi],
-        # LF harmonics; an interactive clip's source is not LF (and is shaped by the tract), so unknown there
-        "source_h_db": (np.full((len(fi), N_SOURCE_HARMONICS), np.nan) if interactive
-                        else source_h_db(rd[fi], N_SOURCE_HARMONICS, ra_factor)),
+        "rd": np.full(len(fi), np.nan) if chimera else rd[fi],  # D-190: CHIMERA's pulse has no Rd
+        # LF harmonics; on interactive clips (D-190) the source's harmonic comb by D-189's rule (`source_comb`: the
+        # clip's area pulse through the static flow law, no tract), one comb per clip
+        "source_h_db": comb40[:, :N_SOURCE_HARMONICS] if interactive else source_h_db(rd[fi], N_SOURCE_HARMONICS, ra_factor),
+        # D-190: harmonics 1-40 on every clip (LF's table on LF clips: D-161's label_source_h_db40)
+        "source_h_db40": comb40 if interactive else source_h_db(rd[fi], 40, ra_factor),
         "length_cm": np.full(len(fi), length),
         # D-051: the tube's length at each target (anatomical + larynx + lips), with the formants' transitions
         "length_inst_cm": (_raised_cosine_steps(n, np.array(tt[1:]), np.array([d[2]["length_cm"] for d in drawn]), widths)[fi]

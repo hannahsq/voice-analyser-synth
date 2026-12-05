@@ -345,7 +345,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                hnr_db: float | None = None, extras: dict | None = None, fs: float = 16000.0,
                coupled: bool = True, closure: float = 1.0, ret: bool = False,
                asp_tilt_db_oct: float | None = None, whisper_tilt_db_oct: float | None = None,
-               whisper_level: str = "as-is") -> dict[str, np.ndarray]:
+               whisper_level: str = "as-is", chimera: dict | None = None) -> dict[str, np.ndarray]:
     """The components of `voice.synthesize` with the interactive source (same Trajectories; its poles are ignored:
     the tract is `responses`, blended per control block). The area is the Rosenberg pulse at the open quotient of
     the clip's Rd (LF te), the closed-phase gap following it (`coupling.gap_from_open_quotient`), scaled by the
@@ -354,7 +354,11 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     and other pole-zero pairs, `tract.sample_extras`) filter every component afterwards. ret: the area return phase
     at each sample's Rd (`area_pulse` ret, `return_fraction`). asp_tilt_db_oct: the aspiration's tilt as
     `voice.synthesize`'s (the noise here is unradiated flow into U_lips / U_glottis, which matches the cascade's radiated
-    source); None = the first difference of white noise (every set before D-062)."""
+    source); None = the first difference of white noise (every set before D-062). chimera (D-190): {"src":
+    `chimera_source.ChimeraSource`, "seed": int}: CHIMERA's area pulse replaces the Rosenberg / LF one (as `kl_set`,
+    D-189: its voicing gate on the pressure times the voice envelope, the whole area times the envelope, the jitter and
+    shimmer draws made but not applied), and the aspiration's open-phase modulation follows CHIMERA's area before the
+    envelope, scaled to 0-1 over the clip."""
     from scipy.signal import butter, sosfilt
 
     from . import filters
@@ -363,6 +367,16 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
 
     n = traj.n_samples
     src = glottal_area_track(traj, glottis, sq, rng, jitter, shimmer_db, fs, closure, ret)
+    if chimera is not None:
+        from . import chimera_source
+
+        na = len(src["area"])
+        va_n = src["va"] / src["va"].max() if src["va"].max() > 0 else src["va"]
+        raw = chimera_source.area_track(_per_sample(traj.f0)[:na], glottis.pressure * va_n[:na], chimera["src"], float(fs),
+                                        seed=int(chimera["seed"]))["area"]
+        span = raw.max() - raw.min()
+        src = {**src, "area": raw * va_n[:na], "shimmer": np.ones_like(src["shimmer"]),
+               "pulse": (raw - raw.min()) / span if span > 0 else np.zeros_like(raw)}
     area, pulse, va, cycles = src["area"], src["pulse"], src["va"], src["cycles"]
     bt, bw = np.asarray(block_target, np.int64), np.asarray(block_w, float)
     out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled)["pressure"] * src["shimmer"], "cycles": cycles}

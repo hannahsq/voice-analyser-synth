@@ -105,6 +105,9 @@ CASES = [
     dict(name="kl_murmur", engine="kl", index=3, seed=169, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_murmur_target=0.6, murmur_places=("m", "n", "ng"), murmur_port_cm2=(0.3, 1.5)),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-190: CHIMERA's area pulse in the interactive tube (the tube's aspiration kept)
+    dict(name="tube_chimera", engine="tube", index=5, seed=190, cfg=dict(p_chimera_pulse=1.0),
+         expect=dict(components=("voiced", "aspiration"))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),
@@ -282,6 +285,8 @@ IGNORED_FIELDS = {
     **_ignored("D-160: off by default (every case unchanged), each from a generator of its own; test_synth_d160 checks "
                "that off reproduces the clip and that on changes only the bandwidths or the source",
                "p_wide_bw", "wide_bw_caps", "p_ra_offline", "ra_factor"),
+    **_ignored("D-190: the CHIMERA pulse's per-clip ranges on interactive clips: values only, `tube_chimera` covers "
+               "the branch", "chimera_tension", "chimera_breathiness"),
     **_ignored("KL-only draws and the sustained-articulation timing: values only, `kl_*` and "
                "`tube_articulation` cover their branches", "p_lf_pulse", "artic_hold_s", "artic_transition_s",
                "artic_pg_cm", "artic_pm_cm"),

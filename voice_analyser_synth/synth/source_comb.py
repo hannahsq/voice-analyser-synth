@@ -45,9 +45,10 @@ def comb_db(area_period: np.ndarray, pressure: float, depth_cm: float, length_cm
     return 20.0 * np.log10(np.abs(c) + 1e-300)
 
 
-def rosenberg_comb(rd: float, sq: float, glottis, ret: bool = False, k_max: int = 40) -> np.ndarray:
+def rosenberg_comb(rd: float, sq: float, glottis, ret: bool = False, k_max: int = 40, closure: float = 1.0) -> np.ndarray:
     """KL's Rosenberg area pulse (`interactive.glottal_area_track` with sq): open phase from Rd (LF te), the closed-phase
-    gap from it (`coupling.gap_from_open_quotient`), the return fraction if `ret`."""
+    gap from it (`coupling.gap_from_open_quotient`), the return fraction if `ret`, the closure sharpness (the
+    interactive tube's `interactive_closure` draw; 1 = Rosenberg's)."""
     from .coupling import gap_from_open_quotient
     from .glottal import open_phase
     from .interactive import area_pulse, return_fraction
@@ -55,7 +56,7 @@ def rosenberg_comb(rd: float, sq: float, glottis, ret: bool = False, k_max: int 
     ph = np.arange(N_PERIOD) / N_PERIOD
     te = open_phase(float(rd))
     gap = float(gap_from_open_quotient(te, glottis.gap_offset))
-    pulse = area_pulse(ph, te, sq, 0.0, 1.0, float(return_fraction(float(rd))) if ret else 0.0)
+    pulse = area_pulse(ph, te, sq, 0.0, closure, float(return_fraction(float(rd))) if ret else 0.0)
     area = glottis.peak_area_cm2 * (gap + (1.0 - gap) * pulse)
     return comb_db(area, glottis.pressure, glottis.depth_cm, glottis.length_cm, k_max)
 
