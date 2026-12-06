@@ -52,6 +52,10 @@ class Trajectories:
     zeros_f: np.ndarray  # (C, Z)
     zeros_b: np.ndarray
     ra_factor: float | None = None  # D-160: LF's return phase off Fant's line by this factor (None: on it)
+    # D-195: another source's harmonic coefficients per control point (C, K) complex, re Ee = 1 as LF's, and its open
+    # quotient (C,) for the aspiration's open phase; None (default): LF's at the trajectory's Rd
+    source_coefs: np.ndarray | None = None
+    source_te: np.ndarray | None = None
 
     @property
     def n_samples(self) -> int:
@@ -97,7 +101,11 @@ def _additive(cycles, mag, phs, kmax, ctrl):
 
 def _coefs(traj: Trajectories, k_max: int) -> np.ndarray:
     """The LF source's harmonics at the trajectory's Rd; off Fant's line in Ra when traj.ra_factor is set (D-160).
-    The call without the factor is the original one, so scripts that substitute `source_coefficients` still work."""
+    The call without the factor is the original one, so scripts that substitute `source_coefficients` still work.
+    D-195: `traj.source_coefs` when set (zero above its last harmonic)."""
+    if traj.source_coefs is not None:
+        c = traj.source_coefs[:, :k_max]
+        return c if c.shape[1] == k_max else np.pad(c, ((0, 0), (0, k_max - c.shape[1])))
     if traj.ra_factor is None:
         return source_coefficients(traj.rd, k_max)
     return source_coefficients(traj.rd, k_max, ra_factor=traj.ra_factor)
@@ -150,6 +158,8 @@ def glottal_opening(cycles: np.ndarray, te_s: np.ndarray, gap: float | np.ndarra
 def _open_phase_te(traj: Trajectories) -> np.ndarray:
     from .glottal import open_phase
 
+    if traj.source_te is not None:  # D-195
+        return _per_sample(traj.source_te)
     return _per_sample(np.array([open_phase(r) for r in np.round(traj.rd, 2)]))
 
 
@@ -234,7 +244,7 @@ def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0
     if hnr_db is not None:
         from .glottal import open_phase
 
-        te = np.array([open_phase(r) for r in np.round(traj.rd, 2)])
+        te = traj.source_te if traj.source_te is not None else np.array([open_phase(r) for r in np.round(traj.rd, 2)])
         frac = cycles % 1.0
         te_s = _per_sample(te)
         mod = np.where(frac < te_s, 0.25 + 0.75 * np.sin(np.pi * frac / te_s) ** 2, 0.25)

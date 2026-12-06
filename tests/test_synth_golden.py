@@ -112,6 +112,11 @@ CASES = [
     dict(name="tube_chimera_turb", engine="tube", index=5, seed=190,
          cfg=dict(p_chimera_pulse=1.0, interactive_chimera_noise_gain=2.6687809050701922e-05),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-195: CHIMERA's steady pulse as the cascade's source, on cascade formants and on tube poles
+    dict(name="cascade_chimera", engine="cascade", index=6, seed=195, cfg=dict(p_chimera_cascade=1.0),
+         expect=dict(components=("voiced", "aspiration"))),
+    dict(name="tube_poles_chimera", engine="tube_poles", index=7, seed=195, cfg=dict(p_chimera_cascade=1.0),
+         expect=dict(components=("voiced", "aspiration"))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),
@@ -158,7 +163,9 @@ def _clip(case: dict):
         kcfg = replace(kl_set.KLSetConfig(synth=replace(cfg, p_tube=1.0)), **case.get("kl_cfg", {}))
         return kl_set.generate(case["index"], kcfg, case["seed"], keep_components=True)
     tube = case["engine"] == "tube"
-    return sampler.generate(case["index"], replace(cfg, p_tube=1.0 if tube else 0.0, p_interactive=1.0 if tube else 0.0),
+    poles = case["engine"] == "tube_poles"  # D-195: tube poles through the cascade (non-interactive)
+    return sampler.generate(case["index"], replace(cfg, p_tube=1.0 if tube or poles else 0.0,
+                                                   p_interactive=1.0 if tube else 0.0),
                             case["seed"], keep_components=True)
 
 

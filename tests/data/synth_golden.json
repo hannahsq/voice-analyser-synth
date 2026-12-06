@@ -58,6 +58,34 @@
    "n": 16000,
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
+  "cascade_chimera": {
+   "audio": "35bb08f93122ea87c6f19aa86be5870046f0f6acab30e841437a95edbb93d5e5",
+   "components": {
+    "aspiration": "c7f7f4ee8177da4a4b6af6f933c0f9385a902d9f2ded65afa5e3a62b0494722e",
+    "cycles": "e66c274c5bcf02833151936b659cc40212c4e6beb3d75e01957fb74eff5d2abf",
+    "frication": "afa393ebea80707af1aaca6ea01da0d43c4d1909a308f54f91a3ffecf14e1a0c",
+    "total": "1066a31dff6a3dd069e49175325970b4fd9c14f902c33504d7d3667d0427970e",
+    "voiced": "76f9e54cda4fa1a85c6eeef14a468dbf2d8f95dbcde5914b5b6112450bbac770",
+    "whisper": "c2ea229a0bf21dad3245abc6e20fc50a5ecb929cf00132ac2c11bd641ac44f82"
+   },
+   "labels": {
+    "bandwidths": "b09e351ecb7266234a97be5af64515dee57f65579d66fc67910095212236eb36",
+    "f0": "35f1a5f42c637e28198486b834c23044d5cec09de38a45d73f396d525e4a3b43",
+    "formants": "549409d58288aa1f6f205523092f9a3ed46b80155208a2daab8b96ec4ea8e1fc",
+    "length_cm": "c6cb57273de05bf19976e1aa2474946da8a07f083dac42d67fbfa3cb2038765f",
+    "length_inst_cm": "c6cb57273de05bf19976e1aa2474946da8a07f083dac42d67fbfa3cb2038765f",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
+    "sonorant": "8bfdc39e2164ae00afa2c655bd23ca658db878d623776b610518dfc21a5baca9",
+    "source_h_db": "6e738f4589d38b4813c45f1d3a1301f255b79054f5a17617bd688e86975fbf28",
+    "source_h_db40": "8118c75efd980e80545fc8595c1aec247d7583fc89afa39dfccac2144ce3d653",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "8f57d78c3a663cf7af0bcc0f1a7c470954efed87d27be6448565194fa6287b3b",
+    "whisper": "443c2f02c57e8f6def716a1e5cf0fe532a22fe8f1fa84a26ac3045f6c9cf7beb"
+   },
+   "meta": "48977b3bcb0e707d29fb3ba0165a861272bfc53055c0441db5d82d6b98cfe244",
+   "n": 16000,
+   "reason": "D-195: new cases cascade_chimera and tube_poles_chimera (CHIMERA's steady pulse as the cascade's source); other cases unchanged"
+  },
   "cascade_coupled": {
    "audio": "4619b9f063be166b5464b5c4247b858ad9b7e73eb8647f6c9240487d76b00316",
    "components": {
@@ -631,6 +659,32 @@
    "n": 16000,
    "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
+  "tube_poles_chimera": {
+   "audio": "63c0f0e6797181fa87fb7780eb4ad94636519e72dee06c5795e5a05889a976a5",
+   "components": {
+    "aspiration": "6ead9b0f3476183ef8d29588c92ca46b6acb8c06af88d74473a635189b70b509",
+    "cycles": "0e98667129be5350c2751558edc3a04e276f74f28785df0486b6b3f51abbf19e",
+    "total": "5e74e8073c1f41a6c493dd41a39356650e241a16c19651ac218fe28a06e33500",
+    "voiced": "fd4edcaef598303e71f28cdfd39c34965e263ca1ce38a03a98f9da32c1dce7f8"
+   },
+   "labels": {
+    "bandwidths": "2b72500bbab4b17eee8e50b660f4bc5cfe67790f8ac0032d3891b12480b40887",
+    "f0": "8a4535f15211b63e528b396949706f0d70e442f928f3b6e679760b0474ce71ed",
+    "formants": "030317dc32200c170dad592411faab9ee1ce77afe8dfa142e6c22b2c056c4d77",
+    "length_cm": "c52444a8d6df2e979cd743cbbf39f72067c5183cef6688c33b4aca54314ba983",
+    "length_inst_cm": "22b16bf87115ef4c74b6cb2d9010ccf576ba7369f960bf8b5c6530d51c96dc57",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
+    "sonorant": "c8c0c2b92129e112c87eb5b75ae91fcb7453a0b4dcb4ceed8851ae9a8256dddc",
+    "source_h_db": "5c8f95bf6f05bece7e3d38547b36377feaaa21e969143cd8bb44068df6b2a5bc",
+    "source_h_db40": "1f3974adc674252e94ca9ccbf2654f583a5c599257f30890b0a3dfe1ed0325ff",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "c8c0c2b92129e112c87eb5b75ae91fcb7453a0b4dcb4ceed8851ae9a8256dddc",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "6bc3f0e9446cb949e167f084cb6deb1eb87870821dadbdadae1bbd46f2040972",
+   "n": 16000,
+   "reason": "D-195: new cases cascade_chimera and tube_poles_chimera (CHIMERA's steady pulse as the cascade's source); other cases unchanged"
+  },
   "tube_return": {
    "audio": "4f1f6a549fe23df096e4d52d1653d54589a0409e0cb67f133190c9d11cf4b82d",
    "components": {
@@ -685,7 +739,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "97e70a9",
+ "commit": "e5ad87a",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -748,6 +802,11 @@
    "commit": "97e70a9",
    "date": "2026-12-06",
    "reason": "D-194: new case tube_chimera_turb (CHIMERA's glottal turbulence in the interactive tube's loop); other cases unchanged"
+  },
+  {
+   "commit": "e5ad87a",
+   "date": "2026-12-06",
+   "reason": "D-195: new cases cascade_chimera and tube_poles_chimera (CHIMERA's steady pulse as the cascade's source); other cases unchanged"
   }
  ],
  "written": "2026-12-06"

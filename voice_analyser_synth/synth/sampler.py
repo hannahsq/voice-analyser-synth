@@ -148,6 +148,11 @@ class SynthConfig:
     # glottal_noise; KL's is `kl_set.KLConfig.chimera_noise_gain`) replaces the tube's aspiration, as in KL (D-189); its
     # seed is the D-190 generator's next draw. None (default): the aspiration stays (D-190), no draw
     interactive_chimera_noise_gain: float | None = None
+    # D-195: per non-interactive clip (cascade formants or tube poles), the chance its source is CHIMERA's steady pulse
+    # in place of LF's (`source_comb.chimera_cascade_table`: tension and breathiness from chimera_tension and
+    # chimera_breathiness, a glottis for the flow law, all drawn in their own generator; per frame at the voice envelope's
+    # level); the cascade's jitter, shimmer and aspiration stay, the aspiration's open phase CHIMERA's. 0.0 draws nothing
+    p_chimera_cascade: float = 0.0
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
     # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
     # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
@@ -602,6 +607,11 @@ def _acoustic_formants(traj: Trajectories, cycles: np.ndarray, coupled: dict, fo
     return out, a_mean, bout, te_s[np.minimum(fi * CTRL, len(te_s) - 1)]
 
 
+def _chim_db(chim_c: dict, fi: np.ndarray, k: int) -> np.ndarray:
+    """D-195: the frame's CHIMERA comb (dB) as the source label."""
+    return 20.0 * np.log10(np.abs(chim_c["coefs"][fi, :k]) + 1e-300)
+
+
 def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_components: bool = False) -> SynthClip:
     """Clip `index` of a set. keep_components: also return the rendered components (voiced, aspiration, whisper,
     frication, total; scale before the clip's normalisation, meta["gain"]) for observability (D-027); no extra draws."""
@@ -711,6 +721,21 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         g = np.random.default_rng([seed, index, 160, 2])
         if g.random() < cfg.p_ra_offline:
             ra_factor = float(np.exp(g.uniform(*np.log(cfg.ra_factor))))
+    chim_c = None  # D-195
+    if cfg.p_chimera_cascade > 0 and not interactive:
+        g195 = np.random.default_rng([seed, index, 195])
+        if g195.random() < cfg.p_chimera_cascade:
+            from . import source_comb
+            from .kl_set import chimera_body_scale
+
+            tension, breath = float(g195.uniform(*cfg.chimera_tension)), float(g195.uniform(*cfg.chimera_breathiness))
+            g_c = coupling.sample_glottis(g195, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+            table = source_comb.chimera_cascade_table(tension, breath, chimera_body_scale(length), g_c)
+            va = voice_env * loud
+            coefs, te_c = source_comb.chimera_cascade_frames(table, va / va.max() if va.max() > 0 else va)
+            chim_c = {"coefs": coefs, "te": te_c,
+                      "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length),
+                               "glottis": asdict(g_c)}}
     traj = Trajectories(
         f0=f0, rd=rd, voice_amp=voice_env * loud,
         whisper_amp=(whisper * loud * rng.uniform(0.3, 1.5)
@@ -720,6 +745,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         zeros_f=np.tile(extras["extra_zero_f"], (n, 1)).reshape(n, n_ez),
         zeros_b=np.tile(extras["extra_zero_b"], (n, 1)).reshape(n, n_ez),
         ra_factor=ra_factor,
+        source_coefs=None if chim_c is None else chim_c["coefs"], source_te=None if chim_c is None else chim_c["te"],
     )
     coupled = None
     if glottis is not None and not interactive:  # per-target open-glottis shifts, with the same transitions as the formants
@@ -774,12 +800,14 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         "whisper": whispered,
         "formants": formants[fi, :N_LABEL_FORMANTS],
         "bandwidths": bws[fi, :N_LABEL_FORMANTS],
-        "rd": np.full(len(fi), np.nan) if chimera else rd[fi],  # D-190: CHIMERA's pulse has no Rd
+        "rd": np.full(len(fi), np.nan) if chimera or chim_c else rd[fi],  # D-190, D-195: CHIMERA's pulse has no Rd
         # LF harmonics; on interactive clips (D-190) the source's harmonic comb by D-189's rule (`source_comb`: the
         # clip's area pulse through the static flow law, no tract), one comb per clip
-        "source_h_db": comb40[:, :N_SOURCE_HARMONICS] if interactive else source_h_db(rd[fi], N_SOURCE_HARMONICS, ra_factor),
+        "source_h_db": (comb40[:, :N_SOURCE_HARMONICS] if interactive else _chim_db(chim_c, fi, N_SOURCE_HARMONICS)
+                        if chim_c else source_h_db(rd[fi], N_SOURCE_HARMONICS, ra_factor)),
         # D-190: harmonics 1-40 on every clip (LF's table on LF clips: D-161's label_source_h_db40)
-        "source_h_db40": comb40 if interactive else source_h_db(rd[fi], 40, ra_factor),
+        "source_h_db40": (comb40 if interactive else _chim_db(chim_c, fi, 40) if chim_c
+                          else source_h_db(rd[fi], 40, ra_factor)),
         "length_cm": np.full(len(fi), length),
         # D-051: the tube's length at each target (anatomical + larynx + lips), with the formants' transitions
         "length_inst_cm": (_raised_cosine_steps(n, np.array(tt[1:]), np.array([d[2]["length_cm"] for d in drawn]), widths)[fi]
@@ -814,4 +842,6 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     }
     if cfg.p_wide_bw > 0 or cfg.p_ra_offline > 0:  # D-160 (only when on, so earlier sets' meta is unchanged)
         meta["d160"] = {"wide_bw": wide_bw, "ra_factor": ra_factor}
+    if chim_c:  # D-195 (only on such clips)
+        meta["chimera_cascade"] = chim_c["meta"]
     return SynthClip(audio.astype(np.float32), labels, meta, comps if keep_components else None)

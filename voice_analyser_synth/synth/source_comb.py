@@ -33,15 +33,22 @@ def flow_from_area(area_cm2: np.ndarray, pressure: float, depth_cm: float, lengt
     return np.where(a > 0, u, 0.0)
 
 
-def comb_db(area_period: np.ndarray, pressure: float, depth_cm: float, length_cm: float, k_max: int = 40) -> np.ndarray:
-    """The comb (dB, k = 1..k_max) of one period of glottal area sampled uniformly over the period."""
+def comb_complex(area_period: np.ndarray, pressure: float, depth_cm: float, length_cm: float,
+                 k_max: int = 40) -> np.ndarray:
+    """The complex comb c_k (k = 1..k_max) of one period of glottal area sampled uniformly over the period, phase 0 at
+    the period's first sample (as `glottal.source_coefficients`: c_k = integral of E(t) exp(-2 pi i k t) dt)."""
     u = flow_from_area(area_period, pressure, depth_cm, length_cm)
     n = len(u)
     e = (np.roll(u, -1) - np.roll(u, 1)) * (n / 2.0)  # d/dt with T0 = 1 (periodic central difference)
     if e.min() >= 0:
-        return np.full(k_max, np.nan)
+        return np.full(k_max, np.nan + 0j)
     e = e / -e.min()
-    c = np.fft.rfft(e)[1:k_max + 1] / n
+    return np.fft.rfft(e)[1:k_max + 1] / n
+
+
+def comb_db(area_period: np.ndarray, pressure: float, depth_cm: float, length_cm: float, k_max: int = 40) -> np.ndarray:
+    """The comb (dB, k = 1..k_max) of one period of glottal area sampled uniformly over the period."""
+    c = comb_complex(area_period, pressure, depth_cm, length_cm, k_max)
     return 20.0 * np.log10(np.abs(c) + 1e-300)
 
 
@@ -75,10 +82,50 @@ def lf_area_comb(rd: float, glottis, k_max: int = 40) -> np.ndarray:
 
 def chimera_comb(src, glottis, k_max: int = 40) -> np.ndarray:
     """CHIMERA's pulse (`chimera_source`, steady): its vibrating area at full effort scaling plus its always-open area."""
+    area, _ = _chimera_area(src)
+    return comb_db(area, glottis.pressure, glottis.depth_cm, glottis.length_cm, k_max)
+
+
+CASCADE_LEVELS = np.arange(1, 9) / 8.0  # D-195: envelope levels the cascade's CHIMERA comb is tabulated at
+CASCADE_K = 256  # the cascade's largest harmonic count (`voice.synthesize`)
+
+
+def _chimera_area(src, n: int = N_PERIOD) -> tuple[np.ndarray, float]:
+    """One steady period of CHIMERA's area (cm^2) and its effective open quotient (`chimera_comb`'s period)."""
     from .chimera_source import _shape
 
-    ph = np.arange(N_PERIOD) / N_PERIOD
+    ph = np.arange(n) / n
     oq = min(max(src.open_quotient - 0.18 * (src.effort - 0.5), 0.25), 0.98)
     shape = np.array([_shape(p, oq, src.skew, src.closure_sharpness) for p in ph])
-    area = src.amplitude * (0.45 + 0.75 * src.effort) * shape + src.abduction + src.chink
-    return comb_db(area, glottis.pressure, glottis.depth_cm, glottis.length_cm, k_max)
+    return src.amplitude * (0.45 + 0.75 * src.effort) * shape + src.abduction + src.chink, oq
+
+
+def chimera_cascade_table(tension: float, breathiness: float, body_scale: float, glottis,
+                          k_max: int = CASCADE_K) -> dict:
+    """D-195: CHIMERA's steady pulse as the cascade's source, tabulated over `CASCADE_LEVELS`: at level l, CHIMERA's
+    parameters at the clip's lung pressure times l (`ChimeraSource.from_voice`: its effort follows the pressure) and the
+    flow law at that pressure. Returns `levels`, `coefs` (L, k_max) complex (D-189's rule: main excitation -1) and `te`
+    (L,) the open quotient (the aspiration's open phase)."""
+    from .chimera_source import CM_H2O, ChimeraSource
+
+    coefs, te = [], []
+    for lv in CASCADE_LEVELS:
+        p = glottis.pressure * lv
+        src = ChimeraSource.from_voice(p / CM_H2O, breathiness=breathiness, tension=tension, body_scale=body_scale)
+        area, oq = _chimera_area(src)
+        coefs.append(comb_complex(area, p, glottis.depth_cm, glottis.length_cm, k_max))
+        te.append(oq)
+    return {"levels": CASCADE_LEVELS.copy(), "coefs": np.array(coefs), "te": np.array(te)}
+
+
+def chimera_cascade_frames(table: dict, level: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per-frame complex coefficients and open quotient at each frame's envelope level (0-1, clipped to the table):
+    log magnitude, phase (unwrapped along the levels) and open quotient interpolated linearly in the level."""
+    lv, c = table["levels"], table["coefs"]
+    x = np.clip(np.asarray(level, float), lv[0], lv[-1])
+    pos = np.interp(x, lv, np.arange(len(lv)))
+    i0 = np.clip(np.floor(pos).astype(int), 0, len(lv) - 2)
+    w = (pos - i0)[:, None]
+    lm, ph = np.log(np.abs(c) + 1e-300), np.unwrap(np.angle(c), axis=0)
+    out = np.exp((1 - w) * lm[i0] + w * lm[i0 + 1] + 1j * ((1 - w) * ph[i0] + w * ph[i0 + 1]))
+    return out, np.interp(x, lv, table["te"])
