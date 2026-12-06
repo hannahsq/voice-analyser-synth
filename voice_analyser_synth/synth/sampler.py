@@ -153,6 +153,14 @@ class SynthConfig:
     # chimera_breathiness, a glottis for the flow law, all drawn in their own generator; per frame at the voice envelope's
     # level); the cascade's jitter, shimmer and aspiration stay, the aspiration's open phase CHIMERA's. 0.0 draws nothing
     p_chimera_cascade: float = 0.0
+    # D-196: per non-interactive clip without CHIMERA's source, the chance its source is Rosenberg's area pulse
+    # (`source_comb.rosenberg_cascade_frames`: the speed quotient uniform in cascade_sq and a glottis for the flow law,
+    # drawn in its own generator [seed, index, 196]). 0.0 draws nothing
+    p_rosenberg_cascade: float = 0.0
+    cascade_sq: tuple[float, float] = (0.9, 2.0)
+    # D-196: with aspiration_model "fitted", Rosenberg- and CHIMERA-source cascade clips take D-199's fits for their source
+    # (`ASP_FIT_D196`, timed on the source's own flow, D-200's CHIMERA anchor) instead of the asp_fit_* fields
+    asp_fit_source_presets: bool = False
     # D-197: per non-interactive clip, the chance its aspiration is CHIMERA's glottal turbulence without a loop
     # (`turbulence`, `voice.synthesize` turbulence), from a glottis drawn with the noise seed in its own generator; its
     # level is this gain for every clip (calibrated by D-197), not the HNR draw (still made). 0.0 draws nothing
@@ -392,6 +400,19 @@ def _target_shape(spk: tube.TubeSpeaker, info: dict) -> tube.TubeShape:
     return tube.build_shape(info["q1"], info["q2"], spk.length_cm, pharynx_ratio=spk.pharynx_ratio,
                             area_scale=spk.area_scale, omega_warp=spk.omega_warp, constrict=info.get("constrict"),
                             pg=info["pg_cm"], pm=info["pm_cm"], perimeter_factor=spk.perimeter_factor)
+
+
+# D-196 stage 2 (amendment 4): D-199's Rosenberg and CHIMERA fits (timed on the source's own flow; terms: Rosenberg's
+# Rd - 1.5 and speed quotient - 1.45, CHIMERA's tension - 0.5 and breathiness - 0.25), each level law shifted -7.52 dB to
+# D-200's CHIMERA anchor (`reports/analysis/d199/fit.json`). Used by `asp_fit_source_presets`.
+ASP_FIT_D196 = {
+    "rosenberg": {"asp_fit_shape": (1725.9, 7583.0, -5.5), "asp_fit_timing": (0.0924, 1.568),
+                  "asp_fit_timing_slopes": (0.0241, 0.0477, 0.2342, 0.3612),
+                  "asp_fit_level": (-16.00, -10.0222, 13.6465, 8.9744), "asp_fit_level_slopes": (10.2004, -3.6305)},
+    "chimera": {"asp_fit_shape": (1835.2, 6607.6, -6.0), "asp_fit_timing": (0.068, 1.3678),
+                "asp_fit_timing_slopes": (0.0237, 0.1644, 0.3167, 0.3993),
+                "asp_fit_level": (-18.78, -11.4668, 3.66, 7.0083), "asp_fit_level_slopes": (-19.6264, 24.5794)},
+}
 
 
 # D-200: the cascade's fitted aspiration as adopted (LF; CHIMERA anchor; `scripts/analysis/d200_aspiration_preset.py`,
@@ -804,6 +825,17 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
             chim_c = {"coefs": coefs, "te": te_c,
                       "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length),
                                "glottis": asdict(g_c)}}
+    ros_c = None  # D-196
+    if cfg.p_rosenberg_cascade > 0 and not interactive and chim_c is None:
+        g196 = np.random.default_rng([seed, index, 196])
+        if g196.random() < cfg.p_rosenberg_cascade:
+            from . import source_comb
+
+            sq_c = float(g196.uniform(*cfg.cascade_sq))
+            g_r = coupling.sample_glottis(g196, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+            coefs, te_r = source_comb.rosenberg_cascade_frames(rd, sq_c, g_r)
+            ros_c = {"coefs": coefs, "te": te_r, "meta": {"sq": sq_c, "glottis": asdict(g_r)}}
+    src_c = chim_c or ros_c
     traj = Trajectories(
         f0=f0, rd=rd, voice_amp=voice_env * loud,
         whisper_amp=(whisper * loud * rng.uniform(0.3, 1.5)
@@ -813,7 +845,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         zeros_f=np.tile(extras["extra_zero_f"], (n, 1)).reshape(n, n_ez),
         zeros_b=np.tile(extras["extra_zero_b"], (n, 1)).reshape(n, n_ez),
         ra_factor=ra_factor,
-        source_coefs=None if chim_c is None else chim_c["coefs"], source_te=None if chim_c is None else chim_c["te"],
+        source_coefs=None if src_c is None else src_c["coefs"], source_te=None if src_c is None else src_c["te"],
     )
     coupled = None
     if glottis is not None and not interactive:  # per-target open-glottis shifts, with the same transitions as the formants
@@ -868,6 +900,26 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
             if any(cfg.asp_fit_timing_slopes) or any(cfg.asp_fit_level_slopes):  # D-200
                 fit_asp.update(timing_slopes=tuple(cfg.asp_fit_timing_slopes), level_slopes=tuple(cfg.asp_fit_level_slopes),
                                ra_factor=ra_factor)
+            if cfg.asp_fit_source_presets and src_c is not None:  # D-196: the source's own fit (D-199, CHIMERA anchor)
+                from . import coupling as _cp
+                from . import source_comb
+                kind = "chimera" if chim_c is not None else "rosenberg"
+                P = ASP_FIT_D196[kind]
+                g_src = _cp.Glottis(**src_c["meta"]["glottis"])
+                if kind == "chimera":
+                    m_ = chim_c["meta"]
+                    xv = (m_["tension"] - 0.5, m_["breathiness"] - 0.25)
+                    gp = source_comb.chimera_flow_period(m_["tension"], m_["breathiness"], m_["body_scale"], g_src)
+                else:
+                    va_c = voice_env * loud
+                    rd_m = float(np.median(rd[va_c > 0.5 * va_c.max()] if va_c.max() > 0 else rd))
+                    xv = (rd_m - 1.5, ros_c["meta"]["sq"] - 1.45)
+                    gp = source_comb.rosenberg_flow_period(rd_m, ros_c["meta"]["sq"], g_src)
+                (hp, lp, tl), (fl, kk), (la, lb, lc, lsd) = P["asp_fit_shape"], P["asp_fit_timing"], P["asp_fit_level"]
+                fit_asp = {"hp_hz": hp, "lp_hz": lp, "tilt_db_oct": tl, "floor": fl, "k": kk, "a": la, "b": lb, "c": lc,
+                           "e": float(np.random.default_rng([seed, index, 198]).normal(0.0, lsd)), "length_cm": float(length),
+                           "x": xv, "g_period": gp, "timing_slopes": P["asp_fit_timing_slopes"],
+                           "level_slopes": P["asp_fit_level_slopes"], "source": kind}
         elif cfg.aspiration_model != "classic":
             raise ValueError(f"aspiration_model {cfg.aspiration_model!r}: 'classic' or 'fitted'")
         comps = synthesize(traj, rng, jitter=jitter, shimmer_db=shimmer, hnr_db=hnr, coupling=coupled,
@@ -952,8 +1004,10 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         meta["turbulence_any_pulse"] = {"gain": g_noise[0]}
     if chim_c:  # D-195 (only on such clips)
         meta["chimera_cascade"] = chim_c["meta"]
+    if ros_c is not None:  # D-196
+        meta["rosenberg_cascade"] = ros_c["meta"]
     if not interactive and fit_asp is not None:  # D-198 (only on such clips)
-        meta["fitted_aspiration"] = {"e_db": fit_asp["e"]}
+        meta["fitted_aspiration"] = {"e_db": fit_asp["e"], **({"source": fit_asp["source"]} if "source" in fit_asp else {})}
     if not interactive and turb is not None:  # D-197 (only on such clips)
         meta["turbulence_aspiration"] = {"gain": turb["gain"], "glottis": asdict(turb["glottis"])}
     return SynthClip(audio.astype(np.float32), labels, meta, comps if keep_components else None)

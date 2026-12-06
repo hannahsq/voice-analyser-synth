@@ -86,6 +86,32 @@
    "n": 16000,
    "reason": "D-195: new cases cascade_chimera and tube_poles_chimera (CHIMERA's steady pulse as the cascade's source); other cases unchanged"
   },
+  "cascade_chimera_fitted": {
+   "audio": "1b2a47c037f1d9b70fbfb4c9cc7de26f8c18baee9b48d04436ce7b2cfc38f0bf",
+   "components": {
+    "aspiration": "14af3b6a6f8b183af6d66cf44f57c7bd4408d8893887ffecb432c2c5ce7ed003",
+    "cycles": "02e25c8cc0ebc3faf01aa453e9de2b395232bc446582690a121d44d033e1d9b0",
+    "total": "1d91923de802cc1c49f365fca1aa7692315ea7d482a90321c1e79c621ddfdc73",
+    "voiced": "6df99e600121d2bae85b8fc675716cb572eb2b00563e3a89354a88877e66576b"
+   },
+   "labels": {
+    "bandwidths": "0c6dc86e68445af9d3462acd1fbf0215107c21d03340fc59c58cb86c7b44a1c6",
+    "f0": "5b0ef3a27fa9b53dc8f7dafe355309e168de4de7fd33d80242587dcc3ab1616d",
+    "formants": "ed6f47a83b4de0c3ccf8127d2bcddadcff5a1248a4d7b5ade77db1b203591ba0",
+    "length_cm": "9bff554fac2c1724aa98e30f81f09d6d9e188a42b6c4794b021a38392369b057",
+    "length_inst_cm": "9bff554fac2c1724aa98e30f81f09d6d9e188a42b6c4794b021a38392369b057",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
+    "sonorant": "1db7b37d1c119156b94116a3f78ade4ac8a62d4b49d91e34ac269bf163e347d8",
+    "source_h_db": "781c773ae9985da5a35ab9fb55befc87b04d2a61df0ba41f246dd24486518df9",
+    "source_h_db40": "315710a9fb93e6f8ac54458ae78f2feabd8aab7d65ed5351860d6657f7b93e2f",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "1db7b37d1c119156b94116a3f78ade4ac8a62d4b49d91e34ac269bf163e347d8",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "1f72937f24c730e9d6442d1f7fc1ce2b069e01b89475c1c28db97c55c0acc092",
+   "n": 16000,
+   "reason": "D-196 stage 2: Rosenberg on the cascade, fitted aspiration per source, KL CHIMERA pulse with classic aspiration, pre-D-187 LF solve"
+  },
   "cascade_coupled": {
    "audio": "4619b9f063be166b5464b5c4247b858ad9b7e73eb8647f6c9240487d76b00316",
    "components": {
@@ -324,6 +350,32 @@
    "n": 16000,
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
+  "cascade_rosenberg_fitted": {
+   "audio": "80233ed5132ca12b13d0875211db2389179dfd20b5e2d8851952cb6381108d18",
+   "components": {
+    "aspiration": "fc78c2991eebe429411692a5e87836849019346bdfa7bde1879216443e4a7a90",
+    "cycles": "7c6d00ed13cae2bf09bab27eed06d804bb68d75127359a631933f9e4dfe0cac5",
+    "total": "41b3aab8c7d0e146941cd9eca03b8f76860bfb3281e3f1690d77e0f45af1a9e5",
+    "voiced": "fb926a80708a9beb5c64834d39e4ac6445fc6e01b1dce8003f8d111be8bec030"
+   },
+   "labels": {
+    "bandwidths": "7ea6ebd9a37c13f113e091eb54e47996e60a00b7598244d2ccfa0cbb4a1354e3",
+    "f0": "3a56cfd96fd4f65ee08dbdd9c76f52080ed909cdaf94d33981f924db9d2838fa",
+    "formants": "dcb068992cf61f57b150c1c9c16e3732f2eff9f154eac24c06f7ccb0e2522fc0",
+    "length_cm": "c1b7ceb46ad9495a02dc154e10462f6977b860d129074d0876bffed706a2b34f",
+    "length_inst_cm": "c1b7ceb46ad9495a02dc154e10462f6977b860d129074d0876bffed706a2b34f",
+    "rd": "352d8c27baf62d721bcc80205a2c928c57d442988d83e4ce34d561be75314d5c",
+    "sonorant": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
+    "source_h_db": "9e9d54475ba9b8d14533a31d829d6c0c1fcad5f98e34f0d66c2f82bfe905427f",
+    "source_h_db40": "736516ba93359f2c9c23817cee41c145815eae162e7461ce6b68ce15d9b1b651",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "418af43f62aea3dfcb676ee9103260a11d741b51809de917d2db4c0d587b127f",
+   "n": 16000,
+   "reason": "D-196 stage 2: Rosenberg on the cascade, fitted aspiration per source, KL CHIMERA pulse with classic aspiration, pre-D-187 LF solve"
+  },
   "cascade_short_tract": {
    "audio": "303a26a9dc4e71520859ce014c2b07fc13ae6ffa577181298c2b34ae6e464916",
    "components": {
@@ -485,6 +537,33 @@
    "n": 24000,
    "reason": "D-189: KL clips get the harmonic-comb source label (source_h_db from the comb, new source_h_db40); new case kl_chimera (CHIMERA's pulse, p_chimera_pulse 1); KL audio unchanged"
   },
+  "kl_chimera_classic": {
+   "audio": "d0789da203dcd5869ade85334a74404e2ff811be05be01847acc99ad2b0b02a4",
+   "components": {
+    "aspiration": "1ff3d3cbc562e96afbd45e6363b6b5cbad63b23ed05196af054317f6feb96c56",
+    "cycles": "ef6d37ea525ac26db0c167b2b06cbe94ac1313a81b6ba86ab915b69612663ae9",
+    "total": "00784e82d018b94805f83fd2a2a03a5226818a766f26ed813112f6ec574bb80c",
+    "voiced": "ca5783087037c0ee004050d3585db00ebc1ca88da62a76103009ea06f916da79"
+   },
+   "labels": {
+    "bandwidths": "399c176d99b99e93cf65762df86c395ab97cec0890a47ac1f540b421edae891b",
+    "f0": "326b3ceeed4e3b651d08952367944670e797cab39d4ede44e00197fb02c9abcf",
+    "formants": "782bf92b8cbc14f3b7a7e61d2b669699ec2004afb25e6d6fef3e16632e2251a6",
+    "formants_mixed": "ed69aab3eb549522726d1ad28065feb97b8d8641e4a6bcf5eca7738186742fcb",
+    "length_cm": "cc3b188bed401f4c7b3d5aef5e9cbfaaaa6f70e44ab3363e4ca1d5f89afe53e6",
+    "length_inst_cm": "39c86803a02a4504dfc507e9cad16f185f2e7a3a1047c0942e041943f51c3236",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
+    "sonorant": "89d6958ff6f6745f07ad2d164d36740d0a1f510582fd8d7239b17f634bcdf046",
+    "source_h_db": "ff758baadaa639f4a7e331149aab3c020accdb9d3a07dddd6c6697398e48a36e",
+    "source_h_db40": "2a4c2b6a62194dd975f93e3a9846dcc94d4bf6b4a7c80dccc10439cd39f552d4",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "89d6958ff6f6745f07ad2d164d36740d0a1f510582fd8d7239b17f634bcdf046",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "4ba0f1673efaaf0ef77e0d8f6670ee71f656b3a5ac9e566d74b1c37fd45632aa",
+   "n": 16000,
+   "reason": "D-196 stage 2: Rosenberg on the cascade, fitted aspiration per source, KL CHIMERA pulse with classic aspiration, pre-D-187 LF solve"
+  },
   "kl_default": {
    "audio": "6e4efda02fb97e47a49f56d6ea2670f27768056550abb4eba08eb226b8318b9f",
    "components": {
@@ -511,6 +590,33 @@
    "meta": "6688fcf0754c839c8b80bad2ad0728aaebeb7cf260d54b320e224239e5f386d2",
    "n": 16000,
    "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
+  },
+  "kl_lf_legacy": {
+   "audio": "b7769628dd29ed503e96efbf549471a8d679a06e0f88c0afee0725046871f6f4",
+   "components": {
+    "aspiration": "37c7cd0a0d450a9dfa73ad5a9f115859c8963b60f9ff3118dd609b60ac0d6a65",
+    "cycles": "b840603a0fe3bb3e385215527d28ad7a4bd602df3f66922481bf1a6854da7ab4",
+    "total": "3d82065e32b9bf6708c2a3a64f962516c8fe684b044c85c8cf52fa7df03ed478",
+    "voiced": "9cf57b41fc80baaa2cbe5b79a26fa3f3d03473827a0e7c842de8e835965d59f1"
+   },
+   "labels": {
+    "bandwidths": "09298138a48a15f564ae741f47cdc06d00820a1a544505874716f0988a63dca7",
+    "f0": "3a56cfd96fd4f65ee08dbdd9c76f52080ed909cdaf94d33981f924db9d2838fa",
+    "formants": "85f01a74cc9522606273191acc908f28b665f7d6a06abee489725a06d28cc337",
+    "formants_mixed": "67333eb7ba7742c21abedead48d2649e0e0c94bf375722d5ec24bed5a934bd2b",
+    "length_cm": "c1b7ceb46ad9495a02dc154e10462f6977b860d129074d0876bffed706a2b34f",
+    "length_inst_cm": "240d411b3e940887d8688a48559e3d91f3af0f0139b70e675f8363b53b2feb57",
+    "rd": "352d8c27baf62d721bcc80205a2c928c57d442988d83e4ce34d561be75314d5c",
+    "sonorant": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
+    "source_h_db": "bf607747312c02c2fe279738f216e0d4575433922ca05e5c0017a5edbedcbdf5",
+    "source_h_db40": "d08d0a3833c3bfe4e0c88f085935257c9d4a7a66b65a91fdf73ad828adaf1c73",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "1ed2b43e89afccb24125dcd98cc645f40feac175e6aef080f243c26c4a16abe5",
+   "n": 16000,
+   "reason": "D-196 stage 2: Rosenberg on the cascade, fitted aspiration per source, KL CHIMERA pulse with classic aspiration, pre-D-187 LF solve"
   },
   "kl_lf_offline_turbulence": {
    "audio": "df3394d6b3d25d15538659fcc3efc0a5cbd303ac381c0d6d26b01d3734fa4ba3",
@@ -952,7 +1058,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "3bcd4a0",
+ "commit": "3825305",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -1040,6 +1146,11 @@
    "commit": "3bcd4a0",
    "date": "2026-12-06",
    "reason": "D-200: the fitted aspiration as adopted (LF, CHIMERA anchor; Rd and Ra terms)"
+  },
+  {
+   "commit": "3825305",
+   "date": "2026-12-06",
+   "reason": "D-196 stage 2: Rosenberg on the cascade, fitted aspiration per source, KL CHIMERA pulse with classic aspiration, pre-D-187 LF solve"
   }
  ],
  "written": "2026-12-06"

@@ -76,6 +76,10 @@ class KLSetConfig:
     # D-199: the glottal turbulence (at chimera_noise_gain) on every clip, not only CHIMERA-pulse ones, replacing KL's
     # aspiration likewise (its noise seed from [seed, index, 199, 1]); False keeps D-189's
     turbulence_any_pulse: bool = False
+    # D-196: False gives CHIMERA-pulse clips KL's classic aspiration instead of the turbulence (stage 2's cells); and the
+    # pre-D-187 LF area solve (`interactive.lf_area_pulse` legacy), for stage 2's always-in negatives only
+    chimera_turbulence: bool = True
+    lf_legacy: bool = False
 
     @property
     def hop_s(self) -> float:
@@ -229,7 +233,8 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     jitter, shimmer = rng.uniform(*sc.jitter), rng.uniform(*sc.shimmer_db)
     hnr = None if sc.hnr_db is None else rng.uniform(*sc.hnr_db)
     lf_f = sampler.draw_lf_offline(sc, seed, index, rd) if sq is None else None  # D-199: LF off Fant's line
-    src = interactive.glottal_area_track(traj, glottis, sq, rng, jitter, shimmer, FS, ret=cfg.area_return, lf_factors=lf_f)
+    src = interactive.glottal_area_track(traj, glottis, sq, rng, jitter, shimmer, FS, ret=cfg.area_return, lf_factors=lf_f,
+                                          lf_legacy=cfg.lf_legacy)
     g189 = np.random.default_rng([seed, index, 189])  # D-189: its own generator, so the clip's other draws stay
     chim = cfg.p_chimera_pulse > 0 and g189.random() < cfg.p_chimera_pulse
     csrc, noise_seed, chim_meta = None, 0, {}
@@ -265,14 +270,15 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     turb_any = cfg.turbulence_any_pulse and not chim  # D-199
     if turb_any:
         noise_seed = int(np.random.default_rng([seed, index, 199, 1]).integers(0, 2**31 - 1))
-    noise = {"glottal_noise": (cfg.chimera_noise_gain, noise_seed)} if chim or turb_any else {}
+    chim_turb = chim and cfg.chimera_turbulence  # D-196: CHIMERA's pulse with the classic aspiration when False
+    noise = {"glottal_noise": (cfg.chimera_noise_gain, noise_seed)} if chim_turb or turb_any else {}
     out = {"voiced": kl.render(*args, **common, **noise)["audio"][:ns] / FS * src["shimmer"][:ns], "cycles": src["cycles"]}
     va = src["va"][:ns]
     if hnr is not None:
         # the waveguide radiates (d/dt) its flow, so the cascade's source tilt t is a flow tilt of t - 6 dB/oct; None:
         # the first difference of white noise as flow (radiated, about +12 dB/oct: every set before D-062)
         white = rng.standard_normal(ns + 1)
-        if chim or turb_any:  # D-189 / D-199: the turbulence (in "voiced") replaces KL's aspiration; the draw above stays
+        if chim_turb or turb_any:  # D-189 / D-199: the turbulence (in "voiced") replaces KL's aspiration; the draw above stays
             out["aspiration"] = np.zeros(ns)
         else:
             out["aspiration"] = aspiration_component(
@@ -337,6 +343,8 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
                "targets": [d[2] for d in drawn], "glottis": asdict(glottis), "pulse": "chimera" if chim else ("lf" if sq is None else "rosenberg"),
                **({"lf_offline": {"ra": lf_f[0], "rg": lf_f[1], "rk": lf_f[2]}} if lf_f else {}),
                **({"turbulence_any_pulse": True} if turb_any else {}),
+               **({"chimera_turbulence": False} if chim and not chim_turb else {}),
+               **({"lf_legacy": True} if cfg.lf_legacy and sq is None and not chim else {}),
                **({"chimera": chim_meta} if chim else {}), "area_return": bool(cfg.area_return and sq is not None),
                "area_sq": sq, "pg_cm": pg, "pm_cm": pm, "n_sections": nsect, "oversample": os,
                "port_cm": port_cm, "port_cm2_targets": ports.tolist(), **({"murmurs": murmurs} if murmurs else {}),

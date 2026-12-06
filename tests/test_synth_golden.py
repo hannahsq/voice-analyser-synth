@@ -134,6 +134,18 @@ CASES = [
     dict(name="cascade_fitted_aspiration_d200", engine="cascade", index=10, seed=200,
          cfg=dict(aspiration_model="fitted", p_ra_offline=1.0, **sampler.ASP_FIT_D200),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-196 stage 2: Rosenberg's pulse on the cascade, the fitted aspiration per source, KL's CHIMERA pulse with the
+    # classic aspiration, the pre-D-187 LF solve
+    dict(name="cascade_rosenberg_fitted", engine="cascade", index=2, seed=196,
+         cfg=dict(p_rosenberg_cascade=1.0, cascade_sq=(0.9, 2.0), aspiration_model="fitted", asp_fit_source_presets=True),
+         expect=dict(components=("voiced", "aspiration"))),
+    dict(name="cascade_chimera_fitted", engine="cascade", index=3, seed=196,
+         cfg=dict(p_chimera_cascade=1.0, aspiration_model="fitted", asp_fit_source_presets=True),
+         expect=dict(components=("voiced", "aspiration"))),
+    dict(name="kl_chimera_classic", engine="kl", index=1, seed=196, kl_cfg=dict(chimera_turbulence=False),
+         expect=dict(components=("voiced", "aspiration"))),
+    dict(name="kl_lf_legacy", engine="kl", index=2, seed=196, kl_cfg=dict(p_chimera_pulse=0.0, p_lf_pulse=1.0, lf_legacy=True),
+         expect=dict(components=("voiced", "aspiration"), meta_keys=("lf_legacy",))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),

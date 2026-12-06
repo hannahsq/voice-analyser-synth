@@ -130,3 +130,49 @@ def chimera_cascade_frames(table: dict, level: np.ndarray) -> tuple[np.ndarray, 
     lm, ph = np.log(np.abs(c) + 1e-300), np.unwrap(np.angle(c), axis=0)
     out = np.exp((1 - w) * lm[i0] + w * lm[i0 + 1] + 1j * ((1 - w) * ph[i0] + w * ph[i0 + 1]))
     return out, np.interp(x, lv, table["te"])
+
+
+# ---------------------------------------------------------------- D-196 stage 2: Rosenberg's pulse on the cascade
+
+
+def _rosenberg_area(rd: float, sq: float, glottis, n: int = N_PERIOD) -> np.ndarray:
+    """One period of the Rosenberg area pulse with its closed-phase gap (cm^2), as `rosenberg_comb`'s (no return)."""
+    from .coupling import gap_from_open_quotient
+    from .glottal import open_phase
+    from .interactive import area_pulse
+
+    ph = np.arange(n) / n
+    te = open_phase(float(rd))
+    gap = float(gap_from_open_quotient(te, glottis.gap_offset))
+    return glottis.peak_area_cm2 * (gap + (1.0 - gap) * area_pulse(ph, te, sq, 0.0, 1.0, 0.0))
+
+
+def rosenberg_cascade_frames(rd: np.ndarray, sq: float, glottis, k_max: int = CASCADE_K) -> tuple[np.ndarray, np.ndarray]:
+    """D-196: Rosenberg's area pulse as the cascade's source, as D-195's CHIMERA option: per frame, the complex comb of
+    the area at the frame's Rd (rounded to 0.01) and the clip's speed quotient through the flow law at the glottis's
+    pressure, and the open quotient (LF te at the frame's Rd, the aspiration's open phase)."""
+    from .glottal import open_phase
+
+    r = np.round(np.asarray(rd, float), 2)
+    tab = {v: comb_complex(_rosenberg_area(v, sq, glottis), glottis.pressure, glottis.depth_cm, glottis.length_cm, k_max)
+           for v in np.unique(r)}
+    return np.array([tab[v] for v in r]), np.array([open_phase(float(v)) for v in r])
+
+
+def _peak1(x: np.ndarray) -> np.ndarray:
+    x = np.maximum(x - x.min(), 0.0)
+    return x / x.max() if x.max() > 0 else x
+
+
+def rosenberg_flow_period(rd: float, sq: float, glottis, n: int = 2048) -> np.ndarray:
+    """D-196: one period of the Rosenberg pulse's flow (no load), min 0 and peak 1: the fitted aspiration's timing g."""
+    return _peak1(flow_from_area(_rosenberg_area(rd, sq, glottis, n), glottis.pressure, glottis.depth_cm, glottis.length_cm))
+
+
+def chimera_flow_period(tension: float, breathiness: float, body_scale: float, glottis, n: int = 2048) -> np.ndarray:
+    """D-196: one period of CHIMERA's steady flow at the glottis's pressure (no load), min 0 and peak 1."""
+    from .chimera_source import CM_H2O, ChimeraSource
+
+    src = ChimeraSource.from_voice(glottis.pressure / CM_H2O, breathiness=breathiness, tension=tension, body_scale=body_scale)
+    area, _ = _chimera_area(src, n)
+    return _peak1(flow_from_area(area, glottis.pressure, glottis.depth_cm, glottis.length_cm))

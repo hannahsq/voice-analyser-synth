@@ -170,7 +170,7 @@ def lf_flow_table_free(factors: tuple[float, float, float]) -> tuple[np.ndarray,
 
 
 def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis,
-                  factors: tuple[float, float, float] | None = None) -> np.ndarray:
+                  factors: tuple[float, float, float] | None = None, legacy: bool = False) -> np.ndarray:
     """Glottal area per sample, as a fraction of the peak, whose flow without the load's feedback is the LF flow pulse
     at the given Rd (D-026: the LF source in the interactive model, so LF also appears with and without feedback).
     The static flow law of `_render` without the load (Bernoulli plus the viscous term,
@@ -184,7 +184,9 @@ def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis,
     load's feedback on top the interaction is counted twice (F3 read 85-113 Hz high, against 8-10 with Rosenberg's
     pulse, which excites at closure).
 
-    factors (D-199): (Ra, Rg, Rk) multipliers off Fant's line (`lf_flow_table_free`); None or all 1: on the line."""
+    factors (D-199): (Ra, Rg, Rk) multipliers off Fant's line (`lf_flow_table_free`); None or all 1: on the line.
+    legacy (D-196): the pre-D-187 solve (30 Newton steps from the Bernoulli-only area, unconverged near closure: a flow
+    spike at every period boundary), for D-196 stage 2's always-in negatives only."""
     grid, tab = lf_flow_table() if factors is None or all(f == 1.0 for f in factors) else lf_flow_table_free(factors)
     fr = np.asarray(cycles, float) % 1.0
     ri = np.clip(np.round((np.broadcast_to(np.asarray(rd, float), fr.shape) - grid[0]) / 0.05).astype(int), 0, len(grid) - 1)
@@ -205,8 +207,11 @@ def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis,
     # from the Bernoulli-only area, 30 steps didn't converge where the flow is below about 1e-5 of its peak, leaving
     # areas up to 0.17 of the peak instead of 0.002 and a flow spike of up to 12 % of peak at every period boundary);
     # from above, Newton on this increasing, convex cubic converges monotonically
-    a = np.sqrt(ka / p) * u + np.cbrt(kv * u / p) + 1e-12
-    for _ in range(60):
+    if legacy:  # D-196: the pre-D-187 start and step count (synth history, before 314f226)
+        a, steps = np.maximum(u / np.sqrt(2.0 * p / (KT * RHO)), 1e-12), 30
+    else:
+        a, steps = np.sqrt(ka / p) * u + np.cbrt(kv * u / p) + 1e-12, 60
+    for _ in range(steps):
         f = p * a ** 3 - ka * u ** 2 * a - kv * u
         a = np.maximum(a - f / (3.0 * p * a ** 2 - ka * u ** 2), 1e-12)
     return np.where(g > 0, np.minimum(a / a_pk, 1.0), 0.0)
@@ -392,7 +397,7 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
 
 def glottal_area_track(traj, glottis: Glottis, sq: float | None, rng: np.random.Generator, jitter: float = 0.0,
                        shimmer_db: float = 0.0, fs: float = 16000.0, closure: float = 1.0, ret: bool = False,
-                       lf_factors: tuple[float, float, float] | None = None) -> dict:
+                       lf_factors: tuple[float, float, float] | None = None, lf_legacy: bool = False) -> dict:
     """The interactive source's glottal area per sample (`synthesize`; also the KL waveguide's, `kl_set`): the
     Rosenberg pulse at the open quotient of the clip's Rd (LF te), or the LF-derived pulse (sq None), the closed-phase
     gap following it, scaled by the voice envelope; jitter and shimmer per period (drawn here, in that order). Returns
@@ -415,7 +420,7 @@ def glottal_area_track(traj, glottis: Glottis, sq: float | None, rng: np.random.
     va_n = va / va.max() if va.max() > 0 else va
     # sq None: the LF-derived pulse at each sample's Rd; otherwise Rosenberg's at speed quotient sq
     if sq is None:
-        pulse = lf_area_pulse(cycles, _per_sample(rd), glottis, lf_factors)  # D-199: off the line if factors
+        pulse = lf_area_pulse(cycles, _per_sample(rd), glottis, lf_factors, lf_legacy)  # D-199 factors; D-196 legacy
     else:
         pulse = area_pulse(cycles, te_s, sq, 0.0, closure, return_fraction(_per_sample(rd)) if ret else 0.0)
     area = glottis.peak_area_cm2 * (gap + (1.0 - gap) * pulse) * va_n

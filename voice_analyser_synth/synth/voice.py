@@ -179,7 +179,9 @@ def _fitted_aspiration(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, v
     voice envelope; through the aspiration's tract; scaled so its level against the voiced component (1-5 kHz, over the
     loud samples, as `aspiration_component`'s) is a + b log2(f0 / 200) + c log2(length / 17.5) + e dB, f0 the clip's
     median over its loud control points. D-200: with `timing_slopes`, floor and k (and with `level_slopes`, the level)
-    gain linear terms in the clip's Rd - 1.5 and log2 of its Ra factor (`fit["ra_factor"]`, None on the line)."""
+    gain linear terms in the clip's Rd - 1.5 and log2 of its Ra factor (`fit["ra_factor"]`, None on the line).
+    D-196: `g_period` (one period of the source's own flow, peak 1) replaces the LF flow for the timing, and `x` (the
+    source's terms) replaces (Rd - 1.5, log2 Ra factor); the slopes then run floor's over x, k's over x."""
     from scipy.signal import butter, sosfilt
 
     from .interactive import _LF_N, lf_flow_table
@@ -188,16 +190,30 @@ def _fitted_aspiration(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, v
     x = np.fft.rfft(white[:n])
     h = np.sqrt(fitted_shape_power(np.fft.rfftfreq(n, 1.0 / fs), fit["hp_hz"], fit["lp_hz"], fit["tilt_db_oct"]))
     noise = np.fft.irfft(x * h, n)
-    grid, tab = lf_flow_table()
-    rd = np.clip(np.round((_per_sample(traj.rd)[:n] - grid[0]) / 0.05).astype(int), 0, len(grid) - 1)
-    ph = (cycles % 1.0) * _LF_N
-    i0 = np.floor(ph).astype(int) % _LF_N
-    w = ph - np.floor(ph)
-    g = np.clip((1.0 - w) * tab[rd, i0] + w * tab[rd, (i0 + 1) % _LF_N], 0.0, 1.0)
+    if fit.get("g_period") is not None:  # D-196: the source's own flow period
+        gp = np.asarray(fit["g_period"], float)
+        ph = (cycles % 1.0) * len(gp)
+        i0 = np.floor(ph).astype(int) % len(gp)
+        w = ph - np.floor(ph)
+        g = np.clip((1.0 - w) * gp[i0] + w * gp[(i0 + 1) % len(gp)], 0.0, 1.0)
+    else:
+        grid, tab = lf_flow_table()
+        rd = np.clip(np.round((_per_sample(traj.rd)[:n] - grid[0]) / 0.05).astype(int), 0, len(grid) - 1)
+        ph = (cycles % 1.0) * _LF_N
+        i0 = np.floor(ph).astype(int) % _LF_N
+        w = ph - np.floor(ph)
+        g = np.clip((1.0 - w) * tab[rd, i0] + w * tab[rd, (i0 + 1) % _LF_N], 0.0, 1.0)
     va_c = traj.voice_amp
     loud = va_c > 0.5 * va_c.max()
     floor, kk, extra_db = fit["floor"], fit["k"], 0.0
-    if "timing_slopes" in fit:  # D-200: linear in the clip's Rd - 1.5 and log2 of its Ra factor
+    if "timing_slopes" in fit and fit.get("x") is not None:  # D-196: the source's own terms
+        xv = np.asarray(fit["x"], float)
+        m = len(xv)
+        ts = np.asarray(fit["timing_slopes"], float)
+        floor = float(np.clip(floor + ts[:m] @ xv, 0.0, 0.99))
+        kk = float(max(kk + ts[m:] @ xv, 0.1))
+        extra_db = float(np.asarray(fit["level_slopes"], float) @ xv)
+    elif "timing_slopes" in fit:  # D-200: linear in the clip's Rd - 1.5 and log2 of its Ra factor
         x_rd = float(np.median(traj.rd[loud] if loud.any() else traj.rd)) - 1.5
         x_ra = float(np.log2(fit["ra_factor"])) if fit.get("ra_factor") else 0.0
         fs_, ks_ = fit["timing_slopes"][:2], fit["timing_slopes"][2:]
