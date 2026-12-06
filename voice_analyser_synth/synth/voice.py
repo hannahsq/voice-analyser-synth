@@ -163,6 +163,39 @@ def _open_phase_te(traj: Trajectories) -> np.ndarray:
     return _per_sample(np.array([open_phase(r) for r in np.round(traj.rd, 2)]))
 
 
+def _chimera_shape(ph: np.ndarray, oq: float, skew: float, sharp: float) -> np.ndarray:
+    """`chimera_source._shape` over an array of phases."""
+    t = ph / oq
+    s = min(max(skew, 0.3), 0.9)
+    u = (t - s) / (1.0 - s)
+    soft, hard = 0.5 + 0.5 * np.cos(np.pi * u), np.cos(0.5 * np.pi * u)
+    out = np.where(t < s, 0.5 - 0.5 * np.cos(np.pi * t / s), soft + (hard - soft) * sharp)
+    return np.where(ph >= oq, 0.0, out)
+
+
+def _turbulence_flow(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, turb: dict, fs: float) -> np.ndarray:
+    """D-197: the turbulence (`turbulence.pressure_noise`) from a glottal area on the clip's glottal phase."""
+    from .coupling import gap_from_open_quotient
+    from .interactive import lf_area_pulse
+    from .source_comb import flow_from_area
+    from .turbulence import pressure_noise
+
+    g = turb["glottis"]
+    n = len(cycles)
+    va_n = (va / va.max() if va.max() > 0 else va)[:n]
+    src = turb.get("chimera")
+    if src is not None:
+        oq = min(max(src.open_quotient - 0.18 * (src.effort - 0.5), 0.25), 0.98)
+        area = (src.amplitude * (0.45 + 0.75 * src.effort) * _chimera_shape(cycles % 1.0, oq, src.skew, src.closure_sharpness)
+                + src.abduction + src.chink)
+    else:
+        gap = gap_from_open_quotient(_open_phase_te(traj)[:n], g.gap_offset)
+        area = g.peak_area_cm2 * (gap + (1.0 - gap) * lf_area_pulse(cycles, _per_sample(traj.rd)[:n], g))
+    area = area * va_n
+    flow = flow_from_area(area, g.pressure, g.depth_cm, g.length_cm)
+    return pressure_noise(area, flow, float(turb["gain"]), int(turb["seed"]), fs)
+
+
 def _voiced_coupled(traj: Trajectories, cycles: np.ndarray, coupling: dict, k_max: int, fs: float) -> np.ndarray:
     """The LF source alone (band-limited, as the harmonic path) through the tract in the time domain, poles moving
     with the glottal opening: F(t) = F (1 + df a(t)), B(t) = B (1 + (bm - 1) a(t)). coupling: "df", "bm" (C, P) at
@@ -209,7 +242,8 @@ def _coupled_tract(traj: Trajectories, cycles: np.ndarray, coupling: dict) -> tu
 def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0, shimmer_db: float = 0.0,
                hnr_db: float | None = None, fs: float = FS, coupling: dict | None = None,
                asp_tilt_db_oct: float | None = None, whisper_tilt_db_oct: float | None = None,
-               whisper_level: str = "as-is", coupled_aspiration: bool = False) -> dict[str, np.ndarray]:
+               whisper_level: str = "as-is", coupled_aspiration: bool = False,
+               turbulence: dict | None = None) -> dict[str, np.ndarray]:
     """Render the components. Returns dict of float64 arrays (same length) and 'cycles' (glottal phase).
 
     jitter: SD of the per-period relative period perturbation; shimmer_db: SD of per-period amplitude (dB).
@@ -221,6 +255,11 @@ def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0
     coupled_aspiration: with coupling, aspiration goes through the coupled tract (poles moving with the opening, as the
     voiced source) instead of the closed-glottis one, which leaks the closed F1 into the audio (D-081). Off by default
     (every set before D-085); the same random draws either way.
+    turbulence (D-197): {"gain", "seed", "glottis", "chimera" (a `ChimeraSource` or None)}: the aspiration is CHIMERA's
+    glottal turbulence (`turbulence.pressure_noise`) instead, from a glottal area built on this clip's own glottal phase
+    (the LF-derived area at each sample's Rd with the closed-phase gap from the open quotient, or CHIMERA's steady pulse)
+    times the voice envelope and the static flow it passes at the glottis's pressure; first-differenced and through the
+    aspiration's tract. The aspiration's noise draw is still made, so later draws stay; hnr_db is not used.
     """
     n = traj.n_samples
     f0_s = _per_sample(traj.f0)
@@ -254,8 +293,11 @@ def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0
             asp_tract = lambda x: filters.filter_tv(x, ct[0], ct[1], fs, ct[2])  # noqa: E731
         else:
             asp_tract = lambda x: tract_filter(x, traj, fs)  # noqa: E731
-        out["aspiration"] = aspiration_component(
-            white, mod, va, voiced, tilt_db_oct=asp_tilt_db_oct, tract=asp_tract, hnr_db=hnr_db, fs=fs)
+        if turbulence is not None:  # D-197
+            out["aspiration"] = asp_tract(np.diff(_turbulence_flow(traj, cycles, va, turbulence, fs), prepend=0.0))
+        else:
+            out["aspiration"] = aspiration_component(
+                white, mod, va, voiced, tilt_db_oct=asp_tilt_db_oct, tract=asp_tract, hnr_db=hnr_db, fs=fs)
     wa = _per_sample(traj.whisper_amp)
     if wa.any():
         white = rng.standard_normal(n + 1)

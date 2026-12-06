@@ -153,6 +153,11 @@ class SynthConfig:
     # chimera_breathiness, a glottis for the flow law, all drawn in their own generator; per frame at the voice envelope's
     # level); the cascade's jitter, shimmer and aspiration stay, the aspiration's open phase CHIMERA's. 0.0 draws nothing
     p_chimera_cascade: float = 0.0
+    # D-197: per non-interactive clip, the chance its aspiration is CHIMERA's glottal turbulence without a loop
+    # (`turbulence`, `voice.synthesize` turbulence), from a glottis drawn with the noise seed in its own generator; its
+    # level is this gain for every clip (calibrated by D-197), not the HNR draw (still made). 0.0 draws nothing
+    p_turbulence_aspiration: float = 0.0
+    turbulence_aspiration_gain: float = 2.6687809050701922e-05
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
     # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
     # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
@@ -767,9 +772,26 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                                               whisper_level=cfg.whisper_level, chimera=chimera,
                                               oversample=cfg.interactive_oversample)
     else:
+        turb = None  # D-197
+        if cfg.p_turbulence_aspiration > 0:
+            g197 = np.random.default_rng([seed, index, 197])
+            if g197.random() < cfg.p_turbulence_aspiration:
+                g_t = coupling.sample_glottis(g197, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+                t_seed = int(g197.integers(0, 2**31 - 1))
+                c_src = None
+                if chim_c:  # CHIMERA's pulse (D-195): its own glottis and steady source
+                    from dataclasses import replace as _replace
+
+                    from .chimera_source import CM_H2O, ChimeraSource
+
+                    m = chim_c["meta"]
+                    g_t = coupling.Glottis(**m["glottis"])
+                    c_src = _replace(ChimeraSource.from_voice(g_t.pressure / CM_H2O, breathiness=m["breathiness"],
+                                                              tension=m["tension"], body_scale=m["body_scale"]), drift=0.0)
+                turb = {"gain": float(cfg.turbulence_aspiration_gain), "seed": t_seed, "glottis": g_t, "chimera": c_src}
         comps = synthesize(traj, rng, jitter=jitter, shimmer_db=shimmer, hnr_db=hnr, coupling=coupled,
                            asp_tilt_db_oct=cfg.asp_tilt_db_oct, whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
-                           whisper_level=cfg.whisper_level, coupled_aspiration=cfg.coupled_aspiration)
+                           whisper_level=cfg.whisper_level, coupled_aspiration=cfg.coupled_aspiration, turbulence=turb)
     audio = comps["total"]
     peak = np.max(np.abs(audio)) + 1e-12
     gain = 0.5 / peak
@@ -844,4 +866,6 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         meta["d160"] = {"wide_bw": wide_bw, "ra_factor": ra_factor}
     if chim_c:  # D-195 (only on such clips)
         meta["chimera_cascade"] = chim_c["meta"]
+    if not interactive and turb is not None:  # D-197 (only on such clips)
+        meta["turbulence_aspiration"] = {"gain": turb["gain"], "glottis": asdict(turb["glottis"])}
     return SynthClip(audio.astype(np.float32), labels, meta, comps if keep_components else None)

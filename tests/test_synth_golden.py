@@ -117,6 +117,11 @@ CASES = [
          expect=dict(components=("voiced", "aspiration"))),
     dict(name="tube_poles_chimera", engine="tube_poles", index=7, seed=195, cfg=dict(p_chimera_cascade=1.0),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-197: CHIMERA's glottal turbulence without a loop as the aspiration, on cascade formants and on tube poles
+    dict(name="cascade_turbulence", engine="cascade", index=8, seed=197, cfg=dict(p_turbulence_aspiration=1.0, turbulence_aspiration_gain=2.6687809050701922e-05),
+         expect=dict(components=("voiced", "aspiration"))),
+    dict(name="tube_poles_turbulence", engine="tube_poles", index=9, seed=197, cfg=dict(p_turbulence_aspiration=1.0, turbulence_aspiration_gain=2.6687809050701922e-05),
+         expect=dict(components=("voiced", "aspiration"))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),
@@ -300,6 +305,8 @@ IGNORED_FIELDS = {
                "loop", "interactive_oversample"),
     **_ignored("D-191, D-193: 7000 by default, which every tube case renders with; test_interactive checks the load "
                "it leaves and that it removes an oscillating clip's residual", "interactive_z_rolloff_hz"),
+    **_ignored("D-197: the turbulence aspiration's gain: a value only, `cascade_turbulence` covers the branch",
+               "turbulence_aspiration_gain"),
     **_ignored("D-190: the CHIMERA pulse's per-clip ranges on interactive clips: values only, `tube_chimera` covers "
                "the branch", "chimera_tension", "chimera_breathiness"),
     **_ignored("KL-only draws and the sustained-articulation timing: values only, `kl_*` and "
