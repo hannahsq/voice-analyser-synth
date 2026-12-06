@@ -158,6 +158,14 @@ class SynthConfig:
     # level is this gain for every clip (calibrated by D-197), not the HNR draw (still made). 0.0 draws nothing
     p_turbulence_aspiration: float = 0.0
     turbulence_aspiration_gain: float = 2.6687809050701922e-05
+    # D-198: "classic" (every set so far) or "fitted": on non-interactive clips the aspiration fitted to the turbulence in
+    # KL and the tube (`voice._fitted_aspiration`, D-198 amendment 1's combined target, fitted on its reference clips
+    # 0-119): its shape, its timing in the cycle and its level law (dB against the voice, 1-5 kHz:
+    # a + b log2(f0 / 200) + c log2(L / 17.5) + N(0, sd), the deviation drawn per clip in its own generator)
+    aspiration_model: str = "classic"
+    asp_fit_shape: tuple[float, float, float] = (1726.0, 9539.0, -6.0)  # high-pass Hz, low-pass Hz, tilt dB/oct
+    asp_fit_timing: tuple[float, float] = (0.21, 1.50)  # floor, exponent
+    asp_fit_level: tuple[float, float, float, float] = (-14.12, -10.73, 8.68, 8.05)  # a, b, c, sd
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
     # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
     # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
@@ -801,9 +809,18 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                     c_src = _replace(ChimeraSource.from_voice(g_t.pressure / CM_H2O, breathiness=m["breathiness"],
                                                               tension=m["tension"], body_scale=m["body_scale"]), drift=0.0)
                 turb = {"gain": float(cfg.turbulence_aspiration_gain), "seed": t_seed, "glottis": g_t, "chimera": c_src}
+        fit_asp = None  # D-198
+        if cfg.aspiration_model == "fitted":
+            g198 = np.random.default_rng([seed, index, 198])
+            (hp, lp, tl), (fl, kk), (la, lb, lc, lsd) = cfg.asp_fit_shape, cfg.asp_fit_timing, cfg.asp_fit_level
+            fit_asp = {"hp_hz": hp, "lp_hz": lp, "tilt_db_oct": tl, "floor": fl, "k": kk, "a": la, "b": lb, "c": lc,
+                       "e": float(g198.normal(0.0, lsd)), "length_cm": float(length)}
+        elif cfg.aspiration_model != "classic":
+            raise ValueError(f"aspiration_model {cfg.aspiration_model!r}: 'classic' or 'fitted'")
         comps = synthesize(traj, rng, jitter=jitter, shimmer_db=shimmer, hnr_db=hnr, coupling=coupled,
                            asp_tilt_db_oct=cfg.asp_tilt_db_oct, whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
-                           whisper_level=cfg.whisper_level, coupled_aspiration=cfg.coupled_aspiration, turbulence=turb)
+                           whisper_level=cfg.whisper_level, coupled_aspiration=cfg.coupled_aspiration, turbulence=turb,
+                           fitted_aspiration=fit_asp)
     audio = comps["total"]
     peak = np.max(np.abs(audio)) + 1e-12
     gain = 0.5 / peak
@@ -878,6 +895,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         meta["d160"] = {"wide_bw": wide_bw, "ra_factor": ra_factor}
     if chim_c:  # D-195 (only on such clips)
         meta["chimera_cascade"] = chim_c["meta"]
+    if not interactive and fit_asp is not None:  # D-198 (only on such clips)
+        meta["fitted_aspiration"] = {"e_db": fit_asp["e"]}
     if not interactive and turb is not None:  # D-197 (only on such clips)
         meta["turbulence_aspiration"] = {"gain": turb["gain"], "glottis": asdict(turb["glottis"])}
     return SynthClip(audio.astype(np.float32), labels, meta, comps if keep_components else None)

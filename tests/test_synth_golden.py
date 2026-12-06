@@ -122,6 +122,14 @@ CASES = [
          expect=dict(components=("voiced", "aspiration"))),
     dict(name="tube_poles_turbulence", engine="tube_poles", index=9, seed=197, cfg=dict(p_turbulence_aspiration=1.0, turbulence_aspiration_gain=2.6687809050701922e-05),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-198: the aspiration fitted to the turbulence in KL and the tube, on cascade formants and on tube poles (the fit
+    # pinned, so a refit of the defaults doesn't move these cases)
+    dict(name="cascade_fitted_aspiration", engine="cascade", index=10, seed=198,
+         cfg=dict(aspiration_model="fitted", asp_fit_shape=(1726.0, 9539.0, -6.0), asp_fit_timing=(0.21, 1.5),
+                  asp_fit_level=(-14.12, -10.73, 8.68, 8.05)), expect=dict(components=("voiced", "aspiration"))),
+    dict(name="tube_poles_fitted_aspiration", engine="tube_poles", index=11, seed=198,
+         cfg=dict(aspiration_model="fitted", asp_fit_shape=(1726.0, 9539.0, -6.0), asp_fit_timing=(0.21, 1.5),
+                  asp_fit_level=(-14.12, -10.73, 8.68, 8.05)), expect=dict(components=("voiced", "aspiration"))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),

@@ -163,6 +163,53 @@ def _open_phase_te(traj: Trajectories) -> np.ndarray:
     return _per_sample(np.array([open_phase(r) for r in np.round(traj.rd, 2)]))
 
 
+def fitted_shape_power(f_hz: np.ndarray, hp_hz: float, lp_hz: float, tilt_db_oct: float) -> np.ndarray:
+    """D-198's noise shape (power): second-order Butterworth high-pass and low-pass magnitudes (the low-pass may lie above
+    Nyquist: the fitted curve, not a realisable filter) times (f / 1 kHz)^tilt in dB per octave; 0 at DC."""
+    f = np.maximum(np.asarray(f_hz, float), 1e-9)
+    r_hp, r_lp = (f / hp_hz) ** 4, (f / lp_hz) ** 4
+    p = r_hp / (1 + r_hp) / (1 + r_lp) * (f / 1000.0) ** (tilt_db_oct / (10 * np.log10(2)))
+    return np.where(np.asarray(f_hz) > 0, p, 0.0)
+
+
+def _fitted_aspiration(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, voiced: np.ndarray, white: np.ndarray,
+                       fit: dict, asp_tract, fs: float) -> np.ndarray:
+    """D-198: white noise shaped in the frequency domain by `fitted_shape_power`; its amplitude follows the cascade's own
+    LF flow pulse (peak 1) at each sample's Rd as floor + (1 - floor) g^k (the turbulence follows the flow); times the
+    voice envelope; through the aspiration's tract; scaled so its level against the voiced component (1-5 kHz, over the
+    loud samples, as `aspiration_component`'s) is a + b log2(f0 / 200) + c log2(length / 17.5) + e dB, f0 the clip's
+    median over its loud control points."""
+    from scipy.signal import butter, sosfilt
+
+    from .interactive import _LF_N, lf_flow_table
+
+    n = len(cycles)
+    x = np.fft.rfft(white[:n])
+    h = np.sqrt(fitted_shape_power(np.fft.rfftfreq(n, 1.0 / fs), fit["hp_hz"], fit["lp_hz"], fit["tilt_db_oct"]))
+    noise = np.fft.irfft(x * h, n)
+    grid, tab = lf_flow_table()
+    rd = np.clip(np.round((_per_sample(traj.rd)[:n] - grid[0]) / 0.05).astype(int), 0, len(grid) - 1)
+    ph = (cycles % 1.0) * _LF_N
+    i0 = np.floor(ph).astype(int) % _LF_N
+    w = ph - np.floor(ph)
+    g = np.clip((1.0 - w) * tab[rd, i0] + w * tab[rd, (i0 + 1) % _LF_N], 0.0, 1.0)
+    mod = fit["floor"] + (1.0 - fit["floor"]) * g ** fit["k"]
+    vv = va[:n]
+    asp = asp_tract(noise * mod * vv)
+    on = vv > 0.5 * vv.max() if vv.max() > 0 else np.zeros(n, bool)
+    if not on.any():
+        return asp
+    sos = butter(4, [1000, 5000], "band", fs=fs, output="sos")
+    ea, ev = np.sum(sosfilt(sos, asp)[on] ** 2), np.sum(sosfilt(sos, voiced[:n])[on] ** 2)
+    if ea <= 0 or ev <= 0:
+        return asp
+    va_c = traj.voice_amp
+    loud = va_c > 0.5 * va_c.max()
+    f0m = float(np.median(traj.f0[loud])) if loud.any() else float(np.median(traj.f0))
+    target = fit["a"] + fit["b"] * np.log2(f0m / 200.0) + fit["c"] * np.log2(fit["length_cm"] / 17.5) + fit["e"]
+    return asp * 10 ** ((target - 10 * np.log10(ea / ev)) / 20)
+
+
 def _chimera_shape(ph: np.ndarray, oq: float, skew: float, sharp: float) -> np.ndarray:
     """`chimera_source._shape` over an array of phases."""
     t = ph / oq
@@ -243,7 +290,7 @@ def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0
                hnr_db: float | None = None, fs: float = FS, coupling: dict | None = None,
                asp_tilt_db_oct: float | None = None, whisper_tilt_db_oct: float | None = None,
                whisper_level: str = "as-is", coupled_aspiration: bool = False,
-               turbulence: dict | None = None) -> dict[str, np.ndarray]:
+               turbulence: dict | None = None, fitted_aspiration: dict | None = None) -> dict[str, np.ndarray]:
     """Render the components. Returns dict of float64 arrays (same length) and 'cycles' (glottal phase).
 
     jitter: SD of the per-period relative period perturbation; shimmer_db: SD of per-period amplitude (dB).
@@ -260,6 +307,9 @@ def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0
     (the LF-derived area at each sample's Rd with the closed-phase gap from the open quotient, or CHIMERA's steady pulse)
     times the voice envelope and the static flow it passes at the glottis's pressure; first-differenced and through the
     aspiration's tract. The aspiration's noise draw is still made, so later draws stay; hnr_db is not used.
+    fitted_aspiration (D-198): {"hp_hz", "lp_hz", "tilt_db_oct", "floor", "k", "a", "b", "c", "e", "length_cm"}: the
+    aspiration fitted to the turbulence in KL and the tube (`_fitted_aspiration`) instead of the classic one; the same
+    noise draw; hnr_db is not used.
     """
     n = traj.n_samples
     f0_s = _per_sample(traj.f0)
@@ -293,7 +343,9 @@ def synthesize(traj: Trajectories, rng: np.random.Generator, jitter: float = 0.0
             asp_tract = lambda x: filters.filter_tv(x, ct[0], ct[1], fs, ct[2])  # noqa: E731
         else:
             asp_tract = lambda x: tract_filter(x, traj, fs)  # noqa: E731
-        if turbulence is not None:  # D-197
+        if fitted_aspiration is not None:  # D-198
+            out["aspiration"] = _fitted_aspiration(traj, cycles, va, voiced, white, fitted_aspiration, asp_tract, fs)
+        elif turbulence is not None:  # D-197
             out["aspiration"] = asp_tract(np.diff(_turbulence_flow(traj, cycles, va, turbulence, fs), prepend=0.0))
         else:
             out["aspiration"] = aspiration_component(

@@ -164,6 +164,32 @@
    "n": 16000,
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   },
+  "cascade_fitted_aspiration": {
+   "audio": "3ded9e71f03ab6efb64160ba1774982b5e0489c333a24717a32ea724e11ccbd4",
+   "components": {
+    "aspiration": "1448d7f8f9269b933484806004ced70da1ff584d1a3c018adbb87a6116ccbb88",
+    "cycles": "182a3018e749d20e520835df628b790cc7289003ce08a9e14b090a18de7120d2",
+    "total": "4f6fe54fec6196eac9548dbb2d4a3b33c2caa724017d9837114f881364af5499",
+    "voiced": "5342c89bd3b0c4370991d61ab5843f2d21c0bf0cf75c421cbf1f92392631d0ca"
+   },
+   "labels": {
+    "bandwidths": "df9b1274b8218cca02a00bd1b22da86f16550d4bab67b749f308dc1011e68c79",
+    "f0": "19bd3a76d119a23f8a12e913fcae9034e4f106c2c1e33c97173484090a5198ae",
+    "formants": "6fde75530c5e401c84fa31bf769a47f233ae318f42ec8de47ba1ccb4f5d7ee5e",
+    "length_cm": "b079053d554a1f790b3225857a5e377083c7e7972cbbb9e5a19c4e660405e3c3",
+    "length_inst_cm": "b079053d554a1f790b3225857a5e377083c7e7972cbbb9e5a19c4e660405e3c3",
+    "rd": "736d7f276623e1c802f10b1dcb0297a069a6901b5d2c5f4b94287f2d44da6567",
+    "sonorant": "fe82643ddb08ee39cbf3fbd0b5660c1910d785bbade50455598613acacbc2c17",
+    "source_h_db": "55d1c75ea2e43d3d4af82e3ac22d56614ce9582736f25e4e1a7aaed2b8bed5fb",
+    "source_h_db40": "29f479312f39b1ad6c2e2ce8c98c03ebc84dc4040716f95c16406762512861f7",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "fe82643ddb08ee39cbf3fbd0b5660c1910d785bbade50455598613acacbc2c17",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "828ddac2ab2d8541a0aa051544b5318f4a43e15f79337df79b0d5d1113df8466",
+   "n": 16000,
+   "reason": "D-198: new cases cascade_fitted_aspiration and tube_poles_fitted_aspiration (the aspiration fitted to KL's and the tube's turbulence); other cases unchanged"
+  },
   "cascade_frication": {
    "audio": "afeefc5047594e15c379549230698074f5059786f7707d37759513b7846c0234",
    "components": {
@@ -711,6 +737,32 @@
    "n": 16000,
    "reason": "D-195: new cases cascade_chimera and tube_poles_chimera (CHIMERA's steady pulse as the cascade's source); other cases unchanged"
   },
+  "tube_poles_fitted_aspiration": {
+   "audio": "97ccad3dadf3972e492dc841a595a89f3dab17b385e5c407c940989ee218413f",
+   "components": {
+    "aspiration": "a48fcd14805f73dbe0b9ea38acb25dda755d94286ae99a0c29e5156ece97cc82",
+    "cycles": "16421ce92568cb3bc70a83f64da30a321be9993f6f274218a3360a33c90e37b9",
+    "total": "55287b306d2a00f39392e195cfd90a6f13aa67863a0e64445f4b7967b4eb57ea",
+    "voiced": "575b93dae8f3994f1cebe3e846537ecf64862ddb499cf533fd84d47e3f722e73"
+   },
+   "labels": {
+    "bandwidths": "422506374e54a18aaa39487ea0a4eadc151dafef8b587a7f38a02d4a818c8cda",
+    "f0": "769e03ddd96db1ab16a0c007577fc2f19650a252dd89134325aab6a58c3d7b23",
+    "formants": "1746723f66d39f03e28e19e09a288af6c0aab3d6d0abb4ba76d31f43a5220f3d",
+    "length_cm": "0d0c9787d03d2b46b9cdcb147168ac67e967e184d854147bb7a791fd154002f9",
+    "length_inst_cm": "1a685ce6508170622da705ba54bc4057c9a5b7bef71f005c18713b7cec39bc6d",
+    "rd": "2fe9a8e93645d3400d84bccffa88e2c444838a8d28a32f75592a4a7d2b4a197d",
+    "sonorant": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
+    "source_h_db": "858895dcdaff94c3732cba2b40b1552b434d905c0f06fb91975279901d60906b",
+    "source_h_db40": "4da02513108d313517e9b4096c2cad763c1fe41a9d900bb68c9361e0bd0ca2af",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "5e2044f9fbbee28916c8f74bf1449d5bfc2ceed13e658dbef7aafff8f6f4cc3b",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "304c83f18966a6c68971ec7114e793625e140170e41bd5c8b4d2088840433216",
+   "n": 16000,
+   "reason": "D-198: new cases cascade_fitted_aspiration and tube_poles_fitted_aspiration (the aspiration fitted to KL's and the tube's turbulence); other cases unchanged"
+  },
   "tube_poles_turbulence": {
    "audio": "89ccc5ff8e084bcb8b3bb1645036adb7b3f945b2295985734f93b43a726af09d",
    "components": {
@@ -791,7 +843,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "f462d8e",
+ "commit": "abd1869",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -864,6 +916,11 @@
    "commit": "f462d8e",
    "date": "2026-12-06",
    "reason": "D-197: new cases cascade_turbulence and tube_poles_turbulence (CHIMERA's glottal turbulence without a loop as the cascade's aspiration); other cases unchanged"
+  },
+  {
+   "commit": "abd1869",
+   "date": "2026-12-06",
+   "reason": "D-198: new cases cascade_fitted_aspiration and tube_poles_fitted_aspiration (the aspiration fitted to KL's and the tube's turbulence); other cases unchanged"
   }
  ],
  "written": "2026-12-06"
