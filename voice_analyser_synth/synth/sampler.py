@@ -176,6 +176,11 @@ class SynthConfig:
     asp_fit_shape: tuple[float, float, float] = (1726.0, 9539.0, -6.0)  # high-pass Hz, low-pass Hz, tilt dB/oct
     asp_fit_timing: tuple[float, float] = (0.21, 1.50)  # floor, exponent
     asp_fit_level: tuple[float, float, float, float] = (-14.12, -10.73, 8.68, 8.05)  # a, b, c, sd
+    # D-200: linear terms of the fitted model in the clip's Rd - 1.5 (its median over loud control points) and log2 of
+    # its D-160 Ra factor (0 on the line): floor's Rd and Ra slopes, then k's; the level's Rd and Ra slopes (dB). Zero
+    # leaves D-198's model as it was; `ASP_FIT_D200` holds D-200's adopted values
+    asp_fit_timing_slopes: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+    asp_fit_level_slopes: tuple[float, float] = (0.0, 0.0)
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
     # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
     # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
@@ -387,6 +392,17 @@ def _target_shape(spk: tube.TubeSpeaker, info: dict) -> tube.TubeShape:
     return tube.build_shape(info["q1"], info["q2"], spk.length_cm, pharynx_ratio=spk.pharynx_ratio,
                             area_scale=spk.area_scale, omega_warp=spk.omega_warp, constrict=info.get("constrict"),
                             pg=info["pg_cm"], pm=info["pm_cm"], perimeter_factor=spk.perimeter_factor)
+
+
+# D-200: the cascade's fitted aspiration as adopted (LF; CHIMERA anchor; `scripts/analysis/d200_aspiration_preset.py`,
+# `reports/analysis/d200/preset.json`). Use with `replace(cfg, aspiration_model="fitted", **ASP_FIT_D200)`.
+ASP_FIT_D200 = {
+    "asp_fit_shape": (1726.0, 6918.0, -5.5),
+    "asp_fit_timing": (0.08912, 1.449),
+    "asp_fit_timing_slopes": (0.02559, -0.042, 0.2327, -0.137),
+    "asp_fit_level": (-12.62, -9.314, 14.43, 9.117),
+    "asp_fit_level_slopes": (12.57, 1.581),
+}
 
 
 def draw_lf_offline(cfg: "SynthConfig", seed: int, index: int, rd: np.ndarray) -> tuple[float, float, float] | None:
@@ -849,6 +865,9 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
             (hp, lp, tl), (fl, kk), (la, lb, lc, lsd) = cfg.asp_fit_shape, cfg.asp_fit_timing, cfg.asp_fit_level
             fit_asp = {"hp_hz": hp, "lp_hz": lp, "tilt_db_oct": tl, "floor": fl, "k": kk, "a": la, "b": lb, "c": lc,
                        "e": float(g198.normal(0.0, lsd)), "length_cm": float(length)}
+            if any(cfg.asp_fit_timing_slopes) or any(cfg.asp_fit_level_slopes):  # D-200
+                fit_asp.update(timing_slopes=tuple(cfg.asp_fit_timing_slopes), level_slopes=tuple(cfg.asp_fit_level_slopes),
+                               ra_factor=ra_factor)
         elif cfg.aspiration_model != "classic":
             raise ValueError(f"aspiration_model {cfg.aspiration_model!r}: 'classic' or 'fitted'")
         comps = synthesize(traj, rng, jitter=jitter, shimmer_db=shimmer, hnr_db=hnr, coupling=coupled,

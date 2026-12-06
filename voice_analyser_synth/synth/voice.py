@@ -178,7 +178,8 @@ def _fitted_aspiration(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, v
     LF flow pulse (peak 1) at each sample's Rd as floor + (1 - floor) g^k (the turbulence follows the flow); times the
     voice envelope; through the aspiration's tract; scaled so its level against the voiced component (1-5 kHz, over the
     loud samples, as `aspiration_component`'s) is a + b log2(f0 / 200) + c log2(length / 17.5) + e dB, f0 the clip's
-    median over its loud control points."""
+    median over its loud control points. D-200: with `timing_slopes`, floor and k (and with `level_slopes`, the level)
+    gain linear terms in the clip's Rd - 1.5 and log2 of its Ra factor (`fit["ra_factor"]`, None on the line)."""
     from scipy.signal import butter, sosfilt
 
     from .interactive import _LF_N, lf_flow_table
@@ -193,7 +194,17 @@ def _fitted_aspiration(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, v
     i0 = np.floor(ph).astype(int) % _LF_N
     w = ph - np.floor(ph)
     g = np.clip((1.0 - w) * tab[rd, i0] + w * tab[rd, (i0 + 1) % _LF_N], 0.0, 1.0)
-    mod = fit["floor"] + (1.0 - fit["floor"]) * g ** fit["k"]
+    va_c = traj.voice_amp
+    loud = va_c > 0.5 * va_c.max()
+    floor, kk, extra_db = fit["floor"], fit["k"], 0.0
+    if "timing_slopes" in fit:  # D-200: linear in the clip's Rd - 1.5 and log2 of its Ra factor
+        x_rd = float(np.median(traj.rd[loud] if loud.any() else traj.rd)) - 1.5
+        x_ra = float(np.log2(fit["ra_factor"])) if fit.get("ra_factor") else 0.0
+        fs_, ks_ = fit["timing_slopes"][:2], fit["timing_slopes"][2:]
+        floor = float(np.clip(floor + fs_[0] * x_rd + fs_[1] * x_ra, 0.0, 0.99))
+        kk = float(max(kk + ks_[0] * x_rd + ks_[1] * x_ra, 0.1))
+        extra_db = fit["level_slopes"][0] * x_rd + fit["level_slopes"][1] * x_ra
+    mod = floor + (1.0 - floor) * g ** kk
     vv = va[:n]
     asp = asp_tract(noise * mod * vv)
     on = vv > 0.5 * vv.max() if vv.max() > 0 else np.zeros(n, bool)
@@ -203,10 +214,8 @@ def _fitted_aspiration(traj: Trajectories, cycles: np.ndarray, va: np.ndarray, v
     ea, ev = np.sum(sosfilt(sos, asp)[on] ** 2), np.sum(sosfilt(sos, voiced[:n])[on] ** 2)
     if ea <= 0 or ev <= 0:
         return asp
-    va_c = traj.voice_amp
-    loud = va_c > 0.5 * va_c.max()
     f0m = float(np.median(traj.f0[loud])) if loud.any() else float(np.median(traj.f0))
-    target = fit["a"] + fit["b"] * np.log2(f0m / 200.0) + fit["c"] * np.log2(fit["length_cm"] / 17.5) + fit["e"]
+    target = fit["a"] + fit["b"] * np.log2(f0m / 200.0) + fit["c"] * np.log2(fit["length_cm"] / 17.5) + fit["e"] + extra_db
     return asp * 10 ** ((target - 10 * np.log10(ea / ev)) / 20)
 
 

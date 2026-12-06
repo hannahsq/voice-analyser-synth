@@ -130,6 +130,10 @@ CASES = [
     dict(name="tube_poles_fitted_aspiration", engine="tube_poles", index=11, seed=198,
          cfg=dict(aspiration_model="fitted", asp_fit_shape=(1726.0, 9539.0, -6.0), asp_fit_timing=(0.21, 1.5),
                   asp_fit_level=(-14.12, -10.73, 8.68, 8.05)), expect=dict(components=("voiced", "aspiration"))),
+    # D-200: the fitted aspiration as adopted (LF, CHIMERA anchor), with D-160's Ra factor so its Ra terms are exercised
+    dict(name="cascade_fitted_aspiration_d200", engine="cascade", index=10, seed=200,
+         cfg=dict(aspiration_model="fitted", p_ra_offline=1.0, **sampler.ASP_FIT_D200),
+         expect=dict(components=("voiced", "aspiration"))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),

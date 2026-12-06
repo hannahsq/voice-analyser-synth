@@ -190,6 +190,33 @@
    "n": 16000,
    "reason": "D-198: new cases cascade_fitted_aspiration and tube_poles_fitted_aspiration (the aspiration fitted to KL's and the tube's turbulence); other cases unchanged"
   },
+  "cascade_fitted_aspiration_d200": {
+   "audio": "e38de44681d0339ee22573eef2cbe62a9e6b82001a418bc0d830260a9f6c2958",
+   "components": {
+    "aspiration": "b265c06c06c1b2e57838eb376203d4dd4f8c5086829872854ce8f9190a71ac87",
+    "cycles": "fcd41f2dda3389b1a53fcc3d54b0535ef0e8d2638ca820dd9adb3f92c8c68433",
+    "total": "51e09204067bb941a55ee12125036c6fcb458f987f6d1e49c0c7f4b77fe47004",
+    "voiced": "0336dc10b1554d966381fe7f1cf3cc5d7e820acf1710d5baef13446756315a1f",
+    "whisper": "b51e79ed0ccd7a184b8b97a56c2b2c5ae8acf4487b597483dc042c4a4a16f386"
+   },
+   "labels": {
+    "bandwidths": "21887268f3e98cfe2778065ed26528af9f0e38ed0e4475baa6105ab925cb3f71",
+    "f0": "016b4a28ecfa29ed1b1f6da16acfc5903f022646d416417d0b0c058a66cb908b",
+    "formants": "54b5ecb4c7f208489e3e0240eacc34f3543f79955648a747622c41d6c16201f2",
+    "length_cm": "2a29463051eec9529041a24e6d9084e10d0f549c099f3e5b71f31bc7619e2d71",
+    "length_inst_cm": "2a29463051eec9529041a24e6d9084e10d0f549c099f3e5b71f31bc7619e2d71",
+    "rd": "0b48061119cdaba6c692784e26bde80553af8393f47e65b9ca033e3ad8a8463c",
+    "sonorant": "3aff1b83a4d749ba509e77929f669eb68a2366927a7711c5160b06a571347ced",
+    "source_h_db": "cc7cfc894bcb72d036f53b3eff2c06db03a9016acdc2173a041239625af25252",
+    "source_h_db40": "4678f768629fa656e12814e16f7fb8710b41ba4fb92510048efca90ef00b7947",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "856685a7d5d67d82742e93d4022c66814edc28b47daccfbbfadef1856882bd5c",
+    "whisper": "f27f230dbb4c1c05cf635e91b838857e325ff6366a36dd8655fd6b64080d3210"
+   },
+   "meta": "77e84fb1826e36cd12e2911bced529df9463768517b108abffd41e0898ca6915",
+   "n": 16000,
+   "reason": "D-200: the fitted aspiration as adopted (LF, CHIMERA anchor; Rd and Ra terms)"
+  },
   "cascade_frication": {
    "audio": "afeefc5047594e15c379549230698074f5059786f7707d37759513b7846c0234",
    "components": {
@@ -925,7 +952,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "64cc913",
+ "commit": "3bcd4a0",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -1008,6 +1035,11 @@
    "commit": "64cc913",
    "date": "2026-12-06",
    "reason": "D-199: LF off Fant's line (Ra, Rg, Rk factors) in the tube and KL; the glottal turbulence on any pulse"
+  },
+  {
+   "commit": "3bcd4a0",
+   "date": "2026-12-06",
+   "reason": "D-200: the fitted aspiration as adopted (LF, CHIMERA anchor; Rd and Ra terms)"
   }
  ],
  "written": "2026-12-06"
