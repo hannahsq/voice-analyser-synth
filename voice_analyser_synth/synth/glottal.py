@@ -83,6 +83,22 @@ def ra_scaled(rd: float, ra_factor: float) -> tuple[float, float, float]:
 RA_MAX_OF_CLOSED = 0.9
 
 
+def lf_offline(rd: float, ra_f: float = 1.0, rg_f: float = 1.0, rk_f: float = 1.0) -> tuple[float, float, float]:
+    """(Ra, Rk, Rg) at Rd with each multiplied by its own factor (D-199; D-158's one-at-a-time steps, now together)."""
+    ra, rk, rg = rd_line(rd)
+    return ra * ra_f, rk * rk_f, rg * rg_f
+
+
+def lf_offline_valid(rds, ra_f: float = 1.0, rg_f: float = 1.0, rk_f: float = 1.0) -> bool:
+    """Whether LF's timing holds at every Rd in rds with these factors (`lf_constants` accepts them)."""
+    for rd in np.unique(np.round(np.asarray(rds, float), 2)):
+        try:
+            lf_constants(*lf_offline(float(rd), ra_f, rg_f, rk_f))
+        except ValueError:
+            return False
+    return True
+
+
 def _waveform(p: LFParams, n: int) -> np.ndarray:
     t = np.arange(n) / n
     out = np.empty(n)

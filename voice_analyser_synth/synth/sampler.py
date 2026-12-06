@@ -163,6 +163,16 @@ class SynthConfig:
     # 0-119): its shape, its timing in the cycle and its level law (dB against the voice, 1-5 kHz:
     # a + b log2(f0 / 200) + c log2(L / 17.5) + N(0, sd), the deviation drawn per clip in its own generator)
     aspiration_model: str = "classic"
+    # D-199: LF pulses (the interactive tube's and KL's LF-derived area) off Fant's line: per clip and per parameter, with
+    # this probability, Ra, Rg or Rk multiplied by a factor log-uniform in its range (D-158's), drawn in its own generator
+    # and redrawn where LF's timing breaks at the clip's Rd (`draw_lf_offline`). 0.0 draws nothing
+    p_lf_offline: float = 0.0
+    lf_offline_ra: tuple[float, float] = (0.5, 3.0)
+    lf_offline_rg: tuple[float, float] = (0.8, 1.25)
+    lf_offline_rk: tuple[float, float] = (0.7, 1.4)
+    # D-199: the interactive tube's turbulence (`interactive_chimera_noise_gain`) on every interactive clip, not only
+    # CHIMERA-pulse ones (its noise seed from [seed, index, 199, 1]); False keeps D-194's
+    interactive_turbulence_any_pulse: bool = False
     asp_fit_shape: tuple[float, float, float] = (1726.0, 9539.0, -6.0)  # high-pass Hz, low-pass Hz, tilt dB/oct
     asp_fit_timing: tuple[float, float] = (0.21, 1.50)  # floor, exponent
     asp_fit_level: tuple[float, float, float, float] = (-14.12, -10.73, 8.68, 8.05)  # a, b, c, sd
@@ -377,6 +387,23 @@ def _target_shape(spk: tube.TubeSpeaker, info: dict) -> tube.TubeShape:
     return tube.build_shape(info["q1"], info["q2"], spk.length_cm, pharynx_ratio=spk.pharynx_ratio,
                             area_scale=spk.area_scale, omega_warp=spk.omega_warp, constrict=info.get("constrict"),
                             pg=info["pg_cm"], pm=info["pm_cm"], perimeter_factor=spk.perimeter_factor)
+
+
+def draw_lf_offline(cfg: "SynthConfig", seed: int, index: int, rd: np.ndarray) -> tuple[float, float, float] | None:
+    """D-199: the clip's (Ra, Rg, Rk) factors off Fant's line, or None at p_lf_offline 0 (no draw). Each parameter
+    independently: with probability p_lf_offline a factor log-uniform in its range, else 1. A draw that breaks LF's
+    timing at any of the clip's Rd values is redrawn (up to 50 times; then all three on the line)."""
+    if cfg.p_lf_offline <= 0:
+        return None
+    from .glottal import lf_offline_valid
+
+    g = np.random.default_rng([seed, index, 199])
+    for _ in range(50):
+        f = tuple(float(np.exp(g.uniform(*np.log(r)))) if g.random() < cfg.p_lf_offline else 1.0
+                  for r in (cfg.lf_offline_ra, cfg.lf_offline_rg, cfg.lf_offline_rk))
+        if lf_offline_valid(rd, *f):
+            return f
+    return (1.0, 1.0, 1.0)
 
 
 class _NoLabels(Exception):
@@ -783,14 +810,21 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         coupled = {"df": steps("open_df") * sc, "bm": 1.0 + (steps("open_bm") - 1.0) * sc, "gap_offset": glottis.gap_offset}
     jitter, shimmer = rng.uniform(*cfg.jitter), rng.uniform(*cfg.shimmer_db)
     hnr = None if cfg.hnr_db is None else rng.uniform(*cfg.hnr_db)
+    lf_f, g_noise = None, None  # D-199
     if interactive:
+        if area_sq is None and not chimera:
+            lf_f = draw_lf_offline(cfg, seed, index, rd)
+        if (cfg.interactive_turbulence_any_pulse and cfg.interactive_chimera_noise_gain is not None and not chimera):
+            g_noise = (float(cfg.interactive_chimera_noise_gain),
+                       int(np.random.default_rng([seed, index, 199, 1]).integers(0, 2**31 - 1)))
         comps = interactive_source.synthesize(traj, kf_shapes, kf_block, kf_w, glottis, area_sq, rng, jitter=jitter,
                                               shimmer_db=shimmer, hnr_db=hnr, extras=extras,
                                               coupled=feedback, closure=closure, ret=cfg.interactive_return,
                                               asp_tilt_db_oct=cfg.asp_tilt_db_oct,
                                               whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
                                               whisper_level=cfg.whisper_level, chimera=chimera,
-                                              oversample=cfg.interactive_oversample)
+                                              oversample=cfg.interactive_oversample, glottal_noise=g_noise,
+                                              lf_factors=lf_f)
     else:
         turb = None  # D-197
         if cfg.p_turbulence_aspiration > 0:
@@ -838,7 +872,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         if chimera:
             comb = source_comb.chimera_comb(chimera["src"], glottis)
         elif area_sq is None:
-            comb = source_comb.lf_area_comb(float(np.mean(rd)), glottis)
+            comb = source_comb.lf_area_comb(float(np.mean(rd)), glottis, factors=lf_f)
         else:
             comb = source_comb.rosenberg_comb(float(np.mean(rd)), area_sq, glottis, ret=cfg.interactive_return,
                                               closure=closure)
@@ -893,6 +927,10 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     }
     if cfg.p_wide_bw > 0 or cfg.p_ra_offline > 0:  # D-160 (only when on, so earlier sets' meta is unchanged)
         meta["d160"] = {"wide_bw": wide_bw, "ra_factor": ra_factor}
+    if lf_f is not None:  # D-199 (only when drawn)
+        meta["lf_offline"] = {"ra": lf_f[0], "rg": lf_f[1], "rk": lf_f[2]}
+    if g_noise is not None:
+        meta["turbulence_any_pulse"] = {"gain": g_noise[0]}
     if chim_c:  # D-195 (only on such clips)
         meta["chimera_cascade"] = chim_c["meta"]
     if not interactive and fit_asp is not None:  # D-198 (only on such clips)

@@ -68,15 +68,16 @@ def rosenberg_comb(rd: float, sq: float, glottis, ret: bool = False, k_max: int 
     return comb_db(area, glottis.pressure, glottis.depth_cm, glottis.length_cm, k_max)
 
 
-def lf_area_comb(rd: float, glottis, k_max: int = 40) -> np.ndarray:
-    """KL's LF-derived area (`interactive.lf_area_pulse`) with its closed-phase gap, as `glottal_area_track` (sq None)."""
+def lf_area_comb(rd: float, glottis, k_max: int = 40, factors: tuple[float, float, float] | None = None) -> np.ndarray:
+    """KL's LF-derived area (`interactive.lf_area_pulse`) with its closed-phase gap, as `glottal_area_track` (sq None);
+    factors (D-199): (Ra, Rg, Rk) off Fant's line."""
     from .coupling import gap_from_open_quotient
     from .glottal import open_phase
     from .interactive import lf_area_pulse
 
     ph = np.arange(N_PERIOD) / N_PERIOD
     gap = float(gap_from_open_quotient(open_phase(float(rd)), glottis.gap_offset))
-    area = glottis.peak_area_cm2 * (gap + (1.0 - gap) * lf_area_pulse(ph, float(rd), glottis))
+    area = glottis.peak_area_cm2 * (gap + (1.0 - gap) * lf_area_pulse(ph, float(rd), glottis, factors))
     return comb_db(area, glottis.pressure, glottis.depth_cm, glottis.length_cm, k_max)
 
 

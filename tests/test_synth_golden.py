@@ -133,6 +133,17 @@ CASES = [
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),
+    # D-199: LF off Fant's line (Ra, Rg, Rk factors) in the tube and KL; the glottal turbulence on any pulse
+    dict(name="tube_lf_offline", engine="tube", index=1, seed=199,
+         cfg=dict(p_lf_pulse=1.0, p_lf_offline=1.0, lf_offline_ra=(0.5, 3.0), lf_offline_rg=(0.8, 1.25),
+                  lf_offline_rk=(0.7, 1.4)),
+         expect=dict(components=("voiced", "aspiration"), meta_keys=("lf_offline",))),
+    dict(name="tube_turbulence_any_pulse", engine="tube", index=1, seed=199,
+         cfg=dict(interactive_chimera_noise_gain=1.037e-5, interactive_turbulence_any_pulse=True),
+         expect=dict(components=("voiced",), meta_keys=("turbulence_any_pulse",))),
+    dict(name="kl_lf_offline_turbulence", engine="kl", index=1, seed=199, cfg=dict(p_lf_offline=1.0),
+         kl_cfg=dict(p_chimera_pulse=0.0, p_lf_pulse=1.0, turbulence_any_pulse=True),
+         expect=dict(components=("voiced",), meta_keys=("lf_offline", "turbulence_any_pulse"))),
 ]
 
 
@@ -196,6 +207,8 @@ def _expect(case: dict, clip) -> None:
     if "min_segments" in exp:
         n = len(clip.meta["segments"])
         assert n >= exp["min_segments"], f"{case['name']}: {n} segments, wanted at least {exp['min_segments']}"
+    for k in exp.get("meta_keys", ()):
+        assert k in clip.meta or k in clip.meta.get("kl", {}), f"{case['name']}: no {k} in meta"
     if "length_cm" in exp:
         got = float(clip.meta["length_cm"])
         assert abs(got - exp["length_cm"]) < 0.01, f"{case['name']}: tract length {got} cm, wanted {exp['length_cm']}"

@@ -145,7 +145,32 @@ def lf_flow_table() -> tuple[np.ndarray, np.ndarray]:
     return _LF_RD, _lf_flow_table
 
 
-def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis) -> np.ndarray:
+_lf_free_tables: dict = {}
+
+
+def lf_flow_table_free(factors: tuple[float, float, float]) -> tuple[np.ndarray, np.ndarray]:
+    """As `lf_flow_table`, with LF's (Ra, Rg, Rk) multiplied by factors at every Rd (D-199; `glottal.lf_offline`). Rd
+    grid points where the factors break LF's timing keep the on-line flow (a clip's own Rd values are checked when its
+    factors are drawn, `sampler.draw_lf_offline`)."""
+    key = tuple(round(float(f), 12) for f in factors)
+    if key not in _lf_free_tables:
+        from .glottal import _waveform, lf_constants, lf_offline
+
+        grid, base = lf_flow_table()
+        rows = []
+        for j, rd in enumerate(grid):
+            try:
+                u = np.cumsum(_waveform(lf_constants(*lf_offline(float(rd), *key)), _LF_N))
+                u = np.maximum(u - min(u[0], u[-1]), 0.0)
+                rows.append(u / u.max())
+            except ValueError:
+                rows.append(base[j])
+        _lf_free_tables[key] = np.array(rows)
+    return _LF_RD, _lf_free_tables[key]
+
+
+def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis,
+                  factors: tuple[float, float, float] | None = None) -> np.ndarray:
     """Glottal area per sample, as a fraction of the peak, whose flow without the load's feedback is the LF flow pulse
     at the given Rd (D-026: the LF source in the interactive model, so LF also appears with and without feedback).
     The static flow law of `_render` without the load (Bernoulli plus the viscous term,
@@ -157,8 +182,10 @@ def lf_area_pulse(cycles: np.ndarray, rd: np.ndarray | float, glottis: Glottis) 
     the interaction itself (the tract's inertance keeps air moving after the folds close). Inverted through static
     Bernoulli, all of it lands in the area: the glottis is still 27-35 % open at the main excitation, and with the
     load's feedback on top the interaction is counted twice (F3 read 85-113 Hz high, against 8-10 with Rosenberg's
-    pulse, which excites at closure)."""
-    grid, tab = lf_flow_table()
+    pulse, which excites at closure).
+
+    factors (D-199): (Ra, Rg, Rk) multipliers off Fant's line (`lf_flow_table_free`); None or all 1: on the line."""
+    grid, tab = lf_flow_table() if factors is None or all(f == 1.0 for f in factors) else lf_flow_table_free(factors)
     fr = np.asarray(cycles, float) % 1.0
     ri = np.clip(np.round((np.broadcast_to(np.asarray(rd, float), fr.shape) - grid[0]) / 0.05).astype(int), 0, len(grid) - 1)
     x = fr * _LF_N
@@ -364,7 +391,8 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
 
 
 def glottal_area_track(traj, glottis: Glottis, sq: float | None, rng: np.random.Generator, jitter: float = 0.0,
-                       shimmer_db: float = 0.0, fs: float = 16000.0, closure: float = 1.0, ret: bool = False) -> dict:
+                       shimmer_db: float = 0.0, fs: float = 16000.0, closure: float = 1.0, ret: bool = False,
+                       lf_factors: tuple[float, float, float] | None = None) -> dict:
     """The interactive source's glottal area per sample (`synthesize`; also the KL waveguide's, `kl_set`): the
     Rosenberg pulse at the open quotient of the clip's Rd (LF te), or the LF-derived pulse (sq None), the closed-phase
     gap following it, scaled by the voice envelope; jitter and shimmer per period (drawn here, in that order). Returns
@@ -387,7 +415,7 @@ def glottal_area_track(traj, glottis: Glottis, sq: float | None, rng: np.random.
     va_n = va / va.max() if va.max() > 0 else va
     # sq None: the LF-derived pulse at each sample's Rd; otherwise Rosenberg's at speed quotient sq
     if sq is None:
-        pulse = lf_area_pulse(cycles, _per_sample(rd), glottis)
+        pulse = lf_area_pulse(cycles, _per_sample(rd), glottis, lf_factors)  # D-199: off the line if factors
     else:
         pulse = area_pulse(cycles, te_s, sq, 0.0, closure, return_fraction(_per_sample(rd)) if ret else 0.0)
     area = glottis.peak_area_cm2 * (gap + (1.0 - gap) * pulse) * va_n
@@ -399,7 +427,9 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                hnr_db: float | None = None, extras: dict | None = None, fs: float = 16000.0,
                coupled: bool = True, closure: float = 1.0, ret: bool = False,
                asp_tilt_db_oct: float | None = None, whisper_tilt_db_oct: float | None = None,
-               whisper_level: str = "as-is", chimera: dict | None = None, oversample: int = 1) -> dict[str, np.ndarray]:
+               whisper_level: str = "as-is", chimera: dict | None = None, oversample: int = 1,
+               glottal_noise: tuple | None = None, lf_factors: tuple[float, float, float] | None = None
+               ) -> dict[str, np.ndarray]:
     """The components of `voice.synthesize` with the interactive source (same Trajectories; its poles are ignored:
     the tract is `responses`, blended per control block). The area is the Rosenberg pulse at the open quotient of
     the clip's Rd (LF te), the closed-phase gap following it (`coupling.gap_from_open_quotient`), scaled by the
@@ -414,7 +444,8 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     shimmer draws made but not applied), and the aspiration's open-phase modulation follows CHIMERA's area before the
     envelope, scaled to 0-1 over the clip. With "noise": (gain, seed) as well (D-194), CHIMERA's glottal turbulence goes
     into the loop (`render` glottal_noise) and replaces the aspiration, as in `kl_set` (D-189); the aspiration's noise
-    draw is still made, so the clip's later draws stay."""
+    draw is still made, so the clip's later draws stay. glottal_noise (D-199): (gain, seed) for the turbulence on any pulse,
+    replacing the aspiration likewise (chimera["noise"] takes precedence); lf_factors: the LF pulse off Fant's line."""
     from scipy.signal import butter, sosfilt
 
     from . import filters
@@ -422,7 +453,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     from .voice import CTRL, _per_sample
 
     n = traj.n_samples
-    src = glottal_area_track(traj, glottis, sq, rng, jitter, shimmer_db, fs, closure, ret)
+    src = glottal_area_track(traj, glottis, sq, rng, jitter, shimmer_db, fs, closure, ret, lf_factors)
     if chimera is not None:
         from . import chimera_source
 
@@ -435,7 +466,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                "pulse": (raw - raw.min()) / span if span > 0 else np.zeros_like(raw)}
     area, pulse, va, cycles = src["area"], src["pulse"], src["va"], src["cycles"]
     bt, bw = np.asarray(block_target, np.int64), np.asarray(block_w, float)
-    turb = None if chimera is None else chimera.get("noise")
+    turb = (chimera or {}).get("noise") or glottal_noise
     out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled, oversample=oversample,
                             glottal_noise=turb)["pressure"]
            * src["shimmer"], "cycles": cycles}  # D-192: the loop at oversample x fs; noise stays at fs

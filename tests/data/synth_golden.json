@@ -485,6 +485,34 @@
    "n": 16000,
    "reason": "D-189 confirmed: CHIMERA's area pulse is kl_set's default (p_chimera_pulse 1); kl_area_return and kl_long pin the Rosenberg / LF mix (p_chimera_pulse 0)"
   },
+  "kl_lf_offline_turbulence": {
+   "audio": "df3394d6b3d25d15538659fcc3efc0a5cbd303ac381c0d6d26b01d3734fa4ba3",
+   "components": {
+    "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
+    "cycles": "0ad9bcb0504afdea44c2705ec4edf04cbeef414dc6fed4f368af9fd23f0fb29f",
+    "total": "f9de816660d4a467cfa19344ba46b24f87b4b367dea8eb4fa4ddcd763105a51b",
+    "voiced": "932dfb48dcfd18511856c7956105d7f893c4cf0649f0420c75837e2432784eb6",
+    "whisper": "3de41f14ac6c0dad0a641e53849ad8089d8c8ee25300c00c1a2c2300b0e6b648"
+   },
+   "labels": {
+    "bandwidths": "1ec7ac81bbe5e145bc54318566e575186d1ddaa093964262c939b71990fdf472",
+    "f0": "dabf19ed158b862fdb76e811e841c2a4a992dc969d5baf9300d8cb85eb58d660",
+    "formants": "c8ef78b15142f69535a5c045ef0ce4600226d5c6da9a3db46f00ad51d49acff5",
+    "formants_mixed": "a6d037ee3426da1719011b2e512a18aadfdffced3c214ea901413cf81b3637f1",
+    "length_cm": "8de929806d3d2d8c30c0c4e88e8461136119119e4c838ad27bb23fbe6b54325b",
+    "length_inst_cm": "bf255489b790329370e3a4ae4cfe847795179d529498258ba59c419aa357b02c",
+    "rd": "940f60b99672c7a63303a19192177f2b5ffd5f49433cfbaf5b019a2c4a8107b7",
+    "sonorant": "53c9f23cb8053a88893619bc5e350799d186e69873753a3717532442f1f5f161",
+    "source_h_db": "e220a709689333e9ccbd1e3d03d8d8a6ffa3e3b78d85d0bc7d0574bc6f8368b8",
+    "source_h_db40": "a337b4c12aeab01bc71ff2d1d4922bde617d8b21c940ebfa6010fa4693b9a797",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "c400bad1c9eed5b7913def4c9cbcaf6a698b57cc579c826c52e19f128a8e4aeb",
+    "whisper": "c9eea64d746b642c84fa8430d23b006ea54c59a1f8165e5d146f1692e94c11c2"
+   },
+   "meta": "f100f2b1580b9677173b6af40aff324fa1c973272342ed5190dfd624a8aaa6ef",
+   "n": 16000,
+   "reason": "D-199: LF off Fant's line (Ra, Rg, Rk factors) in the tube and KL; the glottal turbulence on any pulse"
+  },
   "kl_long": {
    "audio": "17f5ce49916a6be7ecd9a292cde1d631e119fd5fba2f544091b0f1a0ff26dcfa",
    "components": {
@@ -685,6 +713,33 @@
    "n": 16000,
    "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
+  "tube_lf_offline": {
+   "audio": "95877627fdc3b060c02e0d9c3b2b8506de0714869939c9721349248dcceb1147",
+   "components": {
+    "aspiration": "823e26cfe6c24139fa1870332b20bbd6d1c9a70d8623919768b22c26cde07801",
+    "cycles": "08a80e9dccbc4563d4faad8f812f0fe60701935875b09363ca0955abddf155f2",
+    "total": "7b17aa283c79a704317dcab342236857a8b98bd57352f3d4eab88df16b042316",
+    "voiced": "a9b50178f5d93b118f9d476800f4cf7931c2bc8175729f8fb928ac25184bb26b",
+    "whisper": "25483bf5c7e7c053831b298fa4012d2a6ca189909f0f78df4cf59cde29ea5473"
+   },
+   "labels": {
+    "bandwidths": "80ca94e1a1fe8da64efa2a2bca35d2bb881fcff84b9f287a3997717a77c49016",
+    "f0": "dabf19ed158b862fdb76e811e841c2a4a992dc969d5baf9300d8cb85eb58d660",
+    "formants": "c97aa78cf1c93a294f6edbbab575b4c4ab4839386ab5c7ebc07275bdba831928",
+    "length_cm": "8de929806d3d2d8c30c0c4e88e8461136119119e4c838ad27bb23fbe6b54325b",
+    "length_inst_cm": "6c9c2747f8edaaf1df1d4f023f8798971a5e793233193661a752d2295db6dba6",
+    "rd": "940f60b99672c7a63303a19192177f2b5ffd5f49433cfbaf5b019a2c4a8107b7",
+    "sonorant": "53c9f23cb8053a88893619bc5e350799d186e69873753a3717532442f1f5f161",
+    "source_h_db": "2145580dbba9494017b0e7ce6038d4820ad9ebaba284ce15d2b63d79bad522b1",
+    "source_h_db40": "625965b4c4958d1141487b2ce2e25991414fb9fa096c79f34d5ee2eae26b5f6a",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "c400bad1c9eed5b7913def4c9cbcaf6a698b57cc579c826c52e19f128a8e4aeb",
+    "whisper": "c9eea64d746b642c84fa8430d23b006ea54c59a1f8165e5d146f1692e94c11c2"
+   },
+   "meta": "0652fd3ffe21d3ff983ca08b473997b5a26818fdd84e873bafc78e0e7d75be8a",
+   "n": 16000,
+   "reason": "D-199: LF off Fant's line (Ra, Rg, Rk factors) in the tube and KL; the glottal turbulence on any pulse"
+  },
   "tube_long_tract": {
    "audio": "cbbce2ae48ce1293e7c1bd2f422241250aa115dccd5464fd0fa0e6e4d3cbf455",
    "components": {
@@ -815,6 +870,33 @@
    "n": 16000,
    "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
+  "tube_turbulence_any_pulse": {
+   "audio": "451975fd39c3092e83ca239e95bf14e26333f9f3f267fa5ce24a51fdaa5635bf",
+   "components": {
+    "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
+    "cycles": "4d8dc63e20f7d619c87ca044c5681ef6e0e087177e93b16e0b65826ed8634a4a",
+    "total": "9b4be780b6dee5f04526e53670d1a89cc7c3f9d1144d920fe61dd9d0bde94263",
+    "voiced": "dcdb646f7502888012ebd5d5af759d67a07a2ab40283b8e0ba75c9d992f25efe",
+    "whisper": "43392551a46e1935f2e1ebcd0174c31e4db159de010ca953338051475620f1ff"
+   },
+   "labels": {
+    "bandwidths": "1550cd8d34abb37ad17a60e947b0a56885a0d8f620d9b03c87fff143edc1289c",
+    "f0": "dabf19ed158b862fdb76e811e841c2a4a992dc969d5baf9300d8cb85eb58d660",
+    "formants": "280d43272c4d8f98cb753e3992ffbab41a69942fbf47227caa52ba9e11a501bc",
+    "length_cm": "8de929806d3d2d8c30c0c4e88e8461136119119e4c838ad27bb23fbe6b54325b",
+    "length_inst_cm": "3c7f67d7581bc395d8e31af2480918e6c09afe775bc328fef0b6467344eac94a",
+    "rd": "940f60b99672c7a63303a19192177f2b5ffd5f49433cfbaf5b019a2c4a8107b7",
+    "sonorant": "53c9f23cb8053a88893619bc5e350799d186e69873753a3717532442f1f5f161",
+    "source_h_db": "735850f6817bbca9d0ef55569917159101d0e03299f8a8a7a02e5f50ae778b42",
+    "source_h_db40": "592d5936999a8f17d5a8810c9ab39c611bb9108d3e1736b2b323a65b427a14dc",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "c400bad1c9eed5b7913def4c9cbcaf6a698b57cc579c826c52e19f128a8e4aeb",
+    "whisper": "c9eea64d746b642c84fa8430d23b006ea54c59a1f8165e5d146f1692e94c11c2"
+   },
+   "meta": "7b932761f9dc4c79cc1d7bbbeff85fd19ced1bb7daa55d4dfb13289543dab791",
+   "n": 16000,
+   "reason": "D-199: LF off Fant's line (Ra, Rg, Rk factors) in the tube and KL; the glottal turbulence on any pulse"
+  },
   "tube_whisper_clip": {
    "audio": "f9ebc5cbff12565ad0c7fd30b2e71b01ac81ad3a5a1a571a5e737b7a4ccbdd54",
    "components": {
@@ -843,7 +925,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "abd1869",
+ "commit": "64cc913",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -921,6 +1003,11 @@
    "commit": "abd1869",
    "date": "2026-12-06",
    "reason": "D-198: new cases cascade_fitted_aspiration and tube_poles_fitted_aspiration (the aspiration fitted to KL's and the tube's turbulence); other cases unchanged"
+  },
+  {
+   "commit": "64cc913",
+   "date": "2026-12-06",
+   "reason": "D-199: LF off Fant's line (Ra, Rg, Rk factors) in the tube and KL; the glottal turbulence on any pulse"
   }
  ],
  "written": "2026-12-06"
