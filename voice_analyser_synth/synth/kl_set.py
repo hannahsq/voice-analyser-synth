@@ -139,7 +139,11 @@ def _murmur_labels(p_frames: np.ndarray, shapes: list, ports: np.ndarray, kf_mur
     return out
 
 
-def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_components: bool = False) -> SynthClip:
+def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_components: bool = False,
+             labels: bool = True) -> SynthClip:
+    """Clip `index` of a KL set. labels False (D-196): no pole searches (formant, bandwidth and murmur labels NaN or
+    absent); the audio and every draw are unchanged."""
+    want_labels = labels
     cfg = cfg or KLSetConfig()
     sc, os = cfg.synth, cfg.oversample
     v = sampler._voice_and_length(index, sc, seed)
@@ -190,7 +194,7 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
     kf_b = np.full((n_kf, tract.N_POLES), np.nan)
     kf_m = np.zeros((n_kf, tract.N_POLES), bool)
     kf_mur: list = [None] * n_kf
-    for q in range(n_kf):
+    for q in range(n_kf if want_labels else 0):
         shape, port = _state(q / kps, shapes, ports)
         if closable:
             (kf_mur[q],) = kl.frame_murmurs([shape], os, nasal=nas, port_cm=port_cm, port_cm2=port, n_sect=nsect)
@@ -315,7 +319,7 @@ def generate(index: int, cfg: KLSetConfig | None = None, seed: int = 0, keep_com
         "length_inst_cm": np.full(len(fi), nsect * dx),  # the waveguide's tube, fixed within the clip
         "formants_mixed": mixed[:, :N_LABEL_FORMANTS],
     }
-    if closable:
+    if closable and want_labels:
         labels.update(_murmur_labels(path[fi], shapes, ports, kf_mur, pk, os, nsect, nas))
     meta = {
         "index": index, "seed": seed, "fs": FS, "duration_s": len(audio) / FS, "length_cm": length,

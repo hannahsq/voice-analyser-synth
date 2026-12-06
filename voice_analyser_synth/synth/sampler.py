@@ -371,7 +371,11 @@ def _target_shape(spk: tube.TubeSpeaker, info: dict) -> tube.TubeShape:
                             pg=info["pg_cm"], pm=info["pm_cm"], perimeter_factor=spk.perimeter_factor)
 
 
-def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1):
+class _NoLabels(Exception):
+    """Raised to skip a label-only pole search (labels False, D-196)."""
+
+
+def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1, labels=True):
     """Keyframed tract for the interactive source. The articulatory path (the fractional target index per control
     point, with the formants' raised-cosine transitions) is sampled at quarter steps; each keyframe is the area
     function blended between its two targets (`interactive.blend_shapes`), with its own impulse responses and poles.
@@ -396,10 +400,14 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
             (fa, ba), (fb, bb) = (drawn[j][0], drawn[j][1] / spk.bw_scale), (drawn[j + 1][0], drawn[j + 1][1] / spk.bw_scale)
             both = np.isfinite(fa) & np.isfinite(fb)
             try:  # Newton from the targets' poles (log-interpolated); the full search if that fails
+                if not labels:  # D-196: labels off, so this keyframe's poles stay NaN (labels only; audio unchanged)
+                    raise _NoLabels
                 pf, pb = tube.refine_poles(shape, np.exp((1 - wq) * np.log(fa[both]) + wq * np.log(fb[both])),
                                            np.exp((1 - wq) * np.log(ba[both]) + wq * np.log(bb[both])))
                 keep = pf <= tract.F_MAX_HZ
                 f[:keep.sum()], b[:keep.sum()] = pf[keep], pb[keep]
+            except _NoLabels:
+                pass
             except RuntimeError:
                 try:
                     pf, pb = tube.poles(shape, tract.F_MAX_HZ)
@@ -617,9 +625,12 @@ def _chim_db(chim_c: dict, fi: np.ndarray, k: int) -> np.ndarray:
     return 20.0 * np.log10(np.abs(chim_c["coefs"][fi, :k]) + 1e-300)
 
 
-def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_components: bool = False) -> SynthClip:
+def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_components: bool = False,
+             labels: bool = True) -> SynthClip:
     """Clip `index` of a set. keep_components: also return the rendered components (voiced, aspiration, whisper,
-    frication, total; scale before the clip's normalisation, meta["gain"]) for observability (D-027); no extra draws."""
+    frication, total; scale before the clip's normalisation, meta["gain"]) for observability (D-027); no extra draws.
+    labels False (D-196): the interactive tube's label-only pole searches are skipped (those formant labels NaN); the
+    audio and every draw are unchanged."""
     cfg = cfg or SynthConfig()
     v = _voice_and_length(index, cfg, seed)
     rng, n, centre, contour, rd, register_steps, f0 = v.rng, v.n, v.centre, v.contour, v.rd, v.register_steps, v.f0
@@ -713,7 +724,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     bws = np.where(np.isfinite(formants), np.exp(logb), np.nan)
     if interactive:
         kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
-                                                                      cfg.interactive_z_rolloff_hz, cfg.interactive_oversample)
+                                                                      cfg.interactive_z_rolloff_hz, cfg.interactive_oversample,
+                                                                      labels=labels)
         tube_info["n_keyframes"] = len(kf_shapes)
     extras = tract.sample_extras(rng, length, cfg.p_nasal, cfg.p_subglottal)
     if interactive:  # the load already has the subglottal resonances: keep only the nasal pair (drawn first)
