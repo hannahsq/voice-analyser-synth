@@ -108,6 +108,10 @@ CASES = [
     # D-190: CHIMERA's area pulse in the interactive tube (the tube's aspiration kept)
     dict(name="tube_chimera", engine="tube", index=5, seed=190, cfg=dict(p_chimera_pulse=1.0),
          expect=dict(components=("voiced", "aspiration"))),
+    # D-194: with CHIMERA's glottal turbulence in the tube's loop (the aspiration a zero component)
+    dict(name="tube_chimera_turb", engine="tube", index=5, seed=190,
+         cfg=dict(p_chimera_pulse=1.0, interactive_chimera_noise_gain=2.6687809050701922e-05),
+         expect=dict(components=("voiced", "aspiration"))),
     # D-189: CHIMERA's area pulse with its glottal turbulence in KL's kernel (KL's aspiration a zero component)
     dict(name="kl_chimera", engine="kl", index=4, seed=189, cfg=dict(duration_s=(1.5, 1.5)),
          kl_cfg=dict(p_chimera_pulse=1.0), expect=dict(components=("voiced",))),

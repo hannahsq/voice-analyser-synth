@@ -238,15 +238,24 @@ def tract_responses(shape: TubeShape, fs: float = 16000.0, sub_scale: float | No
 
 
 @njit(cache=True)
-def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs, coupled):
+def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs, coupled, noise_w, noise_par):
     """Per-sample flow and lip flow. z, h: (T, K) responses per target; block: target index of each control block's
-    start, w: (blocks,) weight of the next target (linear between targets). Returns (U_glottis, U_lips)."""
+    start, w: (blocks,) weight of the next target (linear between targets). Returns (U_glottis, U_lips).
+    Glottal turbulence (len(noise_w) == n; D-194, `kl._run`'s, CHIMERA's): a pressure source in series between the
+    glottis and the tract, noise_par[0] (Re^2 - Re_c^2) / (1 + (Re^2 - Re_c^2) / sat) above Re_c 1800 times the white
+    noise noise_w through a first-order high-pass (coefficient noise_par[1]) and a second-order low-pass (noise_par[2]),
+    Re from the previous sample's flow and this sample's area, its sign the flow's; it adds to the pressure driving the
+    glottis (KL's jump raises the tract side by it, so the tract's load pressure, z * U, is met with it)."""
     n = len(area)
     K = z.shape[1]
     ug = np.zeros(n)
     ul = np.zeros(n)
     zc = np.empty(K)
     hc = np.empty(K)
+    has_noise = len(noise_w) == n
+    nz_hp, nz_l1, nz_l2 = 0.0, 0.0, 0.0
+    re_c2 = 1800.0 * 1800.0
+    re_sat = 12000.0 * 12000.0 - re_c2
     for i in range(n):
         b = i // ctrl
         if i % ctrl == 0:
@@ -262,12 +271,24 @@ def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs
             for k in range(1, kmax):
                 hist += zc[k] * ug[i - k]
         a = area[i]
+        prev = ug[i - 1] if i > 0 else 0.0
+        pn = 0.0
+        if has_noise:
+            wn = noise_w[i]
+            nz_hp += (1.0 - noise_par[1]) * (wn - nz_hp)
+            nz_l1 += noise_par[2] * ((wn - nz_hp) - nz_l1)
+            nz_l2 += noise_par[2] * (nz_l1 - nz_l2)
+            if a > 1e-9:
+                re = abs(prev) * 2.0 / ((mu / rho) * np.sqrt(np.pi * a))
+                if re * re > re_c2:
+                    x = re * re - re_c2
+                    v = noise_par[0] * x / (1.0 + x / re_sat) * nz_l2
+                    pn = v if prev >= 0.0 else -v
         if a > 1e-7:
-            prev = ug[i - 1] if i > 0 else 0.0
             inert = rho * depth / a * fs  # inertance times fs (backward difference)
             qa = kt * rho / (2.0 * a * a)
             qb = 12.0 * mu * depth * length_g * length_g / (a * a * a) + inert + (zc[0] if coupled else 0.0)
-            c = p_lung[i] - hist + inert * prev
+            c = p_lung[i] + pn - hist + inert * prev
             u = 2.0 * c / (qb + np.sqrt(qb * qb + 4.0 * qa * abs(c)))
         else:
             u = 0.0
@@ -302,7 +323,7 @@ def _convolve_tv(x, h, block, w, ctrl):
 
 def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: np.ndarray, block_w: np.ndarray,
            glottis: Glottis, ctrl: int = 16, fs: float = 16000.0, coupled: bool = True,
-           p_lung: np.ndarray | None = None, oversample: int = 1) -> dict[str, np.ndarray]:
+           p_lung: np.ndarray | None = None, oversample: int = 1, glottal_noise: tuple | None = None) -> dict[str, np.ndarray]:
     """Glottal flow and radiated pressure for a glottal area waveform (cm^2 per sample) through a tract that moves
     between `responses` (one per articulatory target): control block b uses target block_target[b], blended
     towards the next by block_w[b]. coupled=False drops the load (flow set by the glottis and lung pressure alone),
@@ -311,7 +332,8 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
     (the same shape at m * fs, `tract_responses` with n_ir and n_fft scaled by m), the area upsampled by m (clipped at
     0), the lung pressure held, control blocks of m * ctrl samples; flow, lip flow and pressure come back at fs through
     `resample_poly` (the pressure, a difference over steps m times shorter, scaled by m). 'flow_os' is the loop's flow
-    at m * fs."""
+    at m * fs. glottal_noise (D-194): (gain, seed) for CHIMERA's glottal turbulence (`_render`; as `kl.render`'s, the
+    gain normalised as CHIMERA's to a 96 kHz reference, the noise drawn at the loop's rate); None (default) for none."""
     m = int(oversample)
     n = len(area_cm2)
     rs = responses if m == 1 else [r.os for r in responses]
@@ -326,8 +348,15 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
 
         a = np.maximum(resample_poly(a, m, 1)[: n * m], 0.0)
         pl = np.repeat(pl, m)
+    fs_in = float(fs) * m
+    if glottal_noise is None:
+        noise_w, noise_par = np.zeros(0), np.zeros(3)
+    else:
+        noise_w = np.random.default_rng(int(glottal_noise[1])).uniform(-1.0, 1.0, len(a)) * 1.732
+        noise_par = np.array([float(glottal_noise[0]) * np.sqrt(96000.0 / fs_in), np.exp(-2.0 * np.pi * 300.0 / fs_in),
+                              1.0 - np.exp(-2.0 * np.pi * 3500.0 / fs_in)])
     ug, ul = _render(a, pl, z, h, np.asarray(block_target, np.int64), np.asarray(block_w, float),
-                     ctrl * m, KT, glottis.depth_cm, glottis.length_cm, RHO, MU, float(fs) * m, coupled)
+                     ctrl * m, KT, glottis.depth_cm, glottis.length_cm, RHO, MU, fs_in, coupled, noise_w, noise_par)
     if m == 1:
         return {"flow": ug, "lip_flow": ul, "pressure": np.diff(ul, prepend=0.0)}
     return {"flow": resample_poly(ug, 1, m)[:n], "lip_flow": resample_poly(ul, 1, m)[:n],
@@ -383,7 +412,9 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     `chimera_source.ChimeraSource`, "seed": int}: CHIMERA's area pulse replaces the Rosenberg / LF one (as `kl_set`,
     D-189: its voicing gate on the pressure times the voice envelope, the whole area times the envelope, the jitter and
     shimmer draws made but not applied), and the aspiration's open-phase modulation follows CHIMERA's area before the
-    envelope, scaled to 0-1 over the clip."""
+    envelope, scaled to 0-1 over the clip. With "noise": (gain, seed) as well (D-194), CHIMERA's glottal turbulence goes
+    into the loop (`render` glottal_noise) and replaces the aspiration, as in `kl_set` (D-189); the aspiration's noise
+    draw is still made, so the clip's later draws stay."""
     from scipy.signal import butter, sosfilt
 
     from . import filters
@@ -404,10 +435,15 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                "pulse": (raw - raw.min()) / span if span > 0 else np.zeros_like(raw)}
     area, pulse, va, cycles = src["area"], src["pulse"], src["va"], src["cycles"]
     bt, bw = np.asarray(block_target, np.int64), np.asarray(block_w, float)
-    out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled, oversample=oversample)["pressure"]
+    turb = None if chimera is None else chimera.get("noise")
+    out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled, oversample=oversample,
+                            glottal_noise=turb)["pressure"]
            * src["shimmer"], "cycles": cycles}  # D-192: the loop at oversample x fs; noise stays at fs
     h = np.stack([r.h for r in responses])
-    if hnr_db is not None:
+    if hnr_db is not None and turb is not None:  # D-194: the turbulence (in "voiced") replaces the aspiration
+        rng.standard_normal(n + 1)
+        out["aspiration"] = np.zeros(n)
+    elif hnr_db is not None:
         white = rng.standard_normal(n + 1)
         out["aspiration"] = aspiration_component(
             white, 0.25 + 0.75 * pulse, va, out["voiced"], tilt_db_oct=asp_tilt_db_oct,

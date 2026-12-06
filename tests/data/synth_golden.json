@@ -526,6 +526,33 @@
    "n": 16000,
    "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
   },
+  "tube_chimera_turb": {
+   "audio": "13c734dd62549460a7adaa1681b4ac138af0698ef1b74892dc51c9c48ac41fa1",
+   "components": {
+    "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
+    "cycles": "c38010c7b64b40c7e7e6739dc318c82499ed95d8ca47dc96c87a93cf2997a4e1",
+    "frication": "ef5dedc2c92775950aa80fec7052cf56f95cca1a6ffb20d8cc752cf4f1e13379",
+    "total": "49fd37eeb4028d1d7819029f1d0018faa65ff1738a13599e5e57b641beb7b525",
+    "voiced": "3a70d025c49b77a6ef32fca76adf96b4854bbbe56a5e94654d0bc3a087a0c8bd"
+   },
+   "labels": {
+    "bandwidths": "e35a1f7ff5fd027cd0c9c5302cd3baedd25e32d39147918931c21f6bea305560",
+    "f0": "7b405a87319419e178493c5a3cf947fd5f550d50f190e6e84575f7d55bc5b48b",
+    "formants": "663819fb20d90233e0ec45a96132d085db02b8791798318ce67f19698ebad70a",
+    "length_cm": "c5c6433d6681ddfbb6eb7520dcdc5a1ebca92fc238c152d573dd9f20d53819a9",
+    "length_inst_cm": "5379ccecd4afb0325248f5fb1a81d4e1960f680ee31687628a6004d1d0ffa7d2",
+    "rd": "9668f55a53ee9dd575ea127ed16a164e9998d2c8c2db2f70684473ad8327d7f7",
+    "sonorant": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
+    "source_h_db": "23c7a4fd01c1e9cea96f55db84578a02ede27840bffafd15f4e71510c9994306",
+    "source_h_db40": "064ff55a6e341c0f0b5c8c8703322ee2af2775c987b32a913059a852b6692a87",
+    "t": "8b4508990952cb871f8bc6df70f15e94382830399c09f9f62a6eec42590c7c1e",
+    "voiced": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
+    "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
+   },
+   "meta": "26c0fba6a5839e32e47d61c1f4d6c3e27da0e9910ed94cd44e0b028e01a969a5",
+   "n": 16000,
+   "reason": "D-194: new case tube_chimera_turb (CHIMERA's glottal turbulence in the interactive tube's loop); other cases unchanged"
+  },
   "tube_default": {
    "audio": "7c435bf24606e7c375de4b75e4338cc7959da7baf879f722ba7792051f16a201",
    "components": {
@@ -658,7 +685,7 @@
    "reason": "D-190: source_h_db40 on every clip (LF's table on cascade clips; the comb on interactive tube clips, whose source_h_db was NaN); new case tube_chimera; audio unchanged"
   }
  },
- "commit": "2e7503a",
+ "commit": "97e70a9",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -716,6 +743,11 @@
    "commit": "2e7503a",
    "date": "2026-12-06",
    "reason": "D-193: interactive clips render with the loop's load rolled off from 7 kHz (interactive_z_rolloff_hz 7000, the new default); audio only"
+  },
+  {
+   "commit": "97e70a9",
+   "date": "2026-12-06",
+   "reason": "D-194: new case tube_chimera_turb (CHIMERA's glottal turbulence in the interactive tube's loop); other cases unchanged"
   }
  ],
  "written": "2026-12-06"

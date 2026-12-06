@@ -144,6 +144,10 @@ class SynthConfig:
     p_chimera_pulse: float = 0.0
     chimera_tension: tuple[float, float] = (0.2, 0.8)
     chimera_breathiness: tuple[float, float] = (0.0, 0.5)
+    # D-194: on CHIMERA-pulse interactive clips, CHIMERA's glottal turbulence at this gain (`interactive.render`
+    # glottal_noise; KL's is `kl_set.KLConfig.chimera_noise_gain`) replaces the tube's aspiration, as in KL (D-189); its
+    # seed is the D-190 generator's next draw. None (default): the aspiration stays (D-190), no draw
+    interactive_chimera_noise_gain: float | None = None
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
     # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
     # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
@@ -637,6 +641,9 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                         glottis.pressure / chimera_source.CM_H2O, breathiness=breath, tension=tension,
                         body_scale=chimera_body_scale(length)), drift=0.0), "seed": int(g190.integers(0, 2**31 - 1)),
                         "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length)}}
+                    if cfg.interactive_chimera_noise_gain is not None:  # D-194
+                        chimera["noise"] = (float(cfg.interactive_chimera_noise_gain), int(g190.integers(0, 2**31 - 1)))
+                        chimera["meta"]["noise_gain"] = float(cfg.interactive_chimera_noise_gain)
         elif cfg.p_coupling > 0 and rng.random() < cfg.p_coupling:
             glottis = coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
             c_scale = float(rng.uniform(*cfg.coupling_scale))

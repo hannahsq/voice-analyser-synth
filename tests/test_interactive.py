@@ -329,3 +329,43 @@ def test_rolloff_default_removes_an_oscillating_clips_residual():
     i, unc = found
     new = sampler.generate(i, cfg, seed=5059)
     assert interactive.residual_oscillation(new.audio, unc.audio) <= 0.01
+
+
+def test_glottal_turbulence_in_the_loop(resp):
+    """D-194: CHIMERA's glottal turbulence as a series pressure source in the loop. Off, the render is unchanged; on,
+    it adds noise only while the glottis passes enough flow (none with the glottis shut), the noise scales with the
+    gain (linear: twice the gain, +6 dB), and most of it is in CHIMERA's band (300-3500 Hz) in the flow."""
+    g = Glottis(peak_area_cm2=0.12, gap_offset=0.0, length_cm=1.4, depth_cm=0.3, pressure=8000.0, sub_scale=1.0)
+    n = 8000
+    area = _area(n, gap=0.1)
+    nb = n // 16 + 1
+    args = (area, [resp], np.zeros(nb, int), np.zeros(nb), g)
+    off = it.render(*args)
+    assert np.array_equal(it.render(*args, glottal_noise=None)["flow"], off["flow"])
+    d = {k: it.render(*args, glottal_noise=(k * 2e-5, 7))["flow"] - off["flow"] for k in (1, 2)}
+    e1, e2 = (np.sum(d[k][2000:] ** 2) for k in (1, 2))
+    assert e1 > 0 and abs(10 * np.log10(e2 / e1) - 6.02) < 1.0
+    spec = np.abs(np.fft.rfft(d[1][2000:])) ** 2
+    f = np.fft.rfftfreq(n - 2000, 1 / FS)
+    band, hi = spec[(f > 300) & (f < 3500)].sum(), spec[f >= 5000].sum()  # Re-gated at f0, so it spreads; KL's filters
+    assert band > 0.4 * spec.sum() and band > 1.5 * hi
+    shut = it.render(np.zeros(n), [resp], np.zeros(nb, int), np.zeros(nb), g, glottal_noise=(2e-5, 7))
+    assert not np.any(shut["flow"]) and not np.any(shut["pressure"])
+
+
+def test_sampler_chimera_turbulence_option():
+    """D-194: interactive_chimera_noise_gain replaces the tube's aspiration with CHIMERA's turbulence on CHIMERA-pulse
+    clips; the clip's other draws, labels and its pulse stay D-190's."""
+    from dataclasses import replace
+
+    from voice_analyser_synth.synth import sampler
+
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, p_chimera_pulse=1.0, duration_s=(1.0, 1.0))
+    a = sampler.generate(2, cfg, 31, keep_components=True)
+    b = sampler.generate(2, replace(cfg, interactive_chimera_noise_gain=2.67e-5), 31, keep_components=True)
+    assert not np.any(b.components["aspiration"]) and np.any(a.components["aspiration"])
+    assert b.meta["tube"]["chimera"]["noise_gain"] == 2.67e-5
+    assert {k: v for k, v in b.meta["tube"]["chimera"].items() if k != "noise_gain"} == a.meta["tube"]["chimera"]
+    for k in ("formants", "bandwidths", "f0", "source_h_db40"):
+        assert np.array_equal(a.labels[k], b.labels[k], equal_nan=True)
+    assert not np.allclose(a.components["voiced"], b.components["voiced"])
