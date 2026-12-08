@@ -204,6 +204,20 @@ class SynthConfig:
     interactive_return: bool = False
     # subglottal resonance strength between speakers: the subglottal impedance's magnitude x log-uniform in this range
     interactive_sub_gain: tuple[float, float] = (0.5, 2.0)
+    # D-211: the interactive choice and its draws (glottis, speed quotient, subglottal gain, feedback, LF pulse, closure)
+    # from a generator of their own ([seed, index, 211, 0]) instead of the clip's, so a clip converted to the interactive
+    # tube keeps every other draw (speaker, targets, f0, timing). False: the clip's generator, as every set before
+    interactive_own_rng: bool = False
+    # D-211: interactive clips' acoustic labels (with acoustic_labels): the tract's poles with the glottis open at the
+    # clip's mean voiced glottal area (`coupling.open_poles`, continued from the closed poles; D-203 amendment 2), per
+    # keyframe and interpolated as the closed labels are. Feedback clips only (without it acoustic = closed). False:
+    # acoustic = closed on every interactive clip, as before. Labels only; the audio is unchanged
+    interactive_acoustic_labels: bool = False
+    # D-211: per clip, the chance the source's anatomy is drawn from a length of its own (uniform in source_length_cm, its
+    # own generator [seed, index, 211, 1]) instead of the tract's: the interactive glottis, CHIMERA's body scale and the
+    # glottis of CHIMERA's and Rosenberg's cascade sources. 0.0 draws nothing
+    p_source_length_indep: float = 0.0
+    source_length_cm: tuple[float, float] = (10.0, 20.0)
     # D-051: per tube clip, larynx height and lip protrusion follow sustained trajectories ("sustained": holds of
     # artic_hold_s joined by raised-cosine transitions of artic_transition_s, each level uniform over tube.PG_RANGE /
     # PM_RANGE times the speaker's size, pg and pm independently) instead of a draw per target. None draws nothing,
@@ -447,7 +461,8 @@ class _NoLabels(Exception):
     """Raised to skip a label-only pole search (labels False, D-196)."""
 
 
-def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1, labels=True):
+def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1, labels=True,
+                       kf_out: dict | None = None):
     """Keyframed tract for the interactive source. The articulatory path (the fractional target index per control
     point, with the formants' raised-cosine transitions) is sampled at quarter steps; each keyframe is the area
     function blended between its two targets (`interactive.blend_shapes`), with its own impulse responses and poles.
@@ -459,7 +474,7 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
     path = _raised_cosine_steps(n, np.array(tt[1:]), np.arange(T, dtype=float), widths) * KEYFRAMES_PER_STEP
     n_kf = int(np.floor(path.max() + 1e-9)) + 2
     n_kf = min(n_kf, (T - 1) * KEYFRAMES_PER_STEP + 1)
-    resp, kf_f, kf_b = [], [], []
+    resp, kf_f, kf_b, kf_sh = [], [], [], []
     for q in range(n_kf):
         j, r = divmod(q, KEYFRAMES_PER_STEP)
         if r == 0:
@@ -494,6 +509,7 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
                                                       n_ir=interactive_source.N_IR * oversample,
                                                       n_fft=interactive_source.N_FFT * oversample, z_rolloff_hz=z_rolloff_hz)
         resp.append(r)
+        kf_sh.append(shape)
         kf_f.append(f)
         kf_b.append(b)
     kf_f, kf_b = np.log(np.array(kf_f)), np.log(np.array(kf_b))
@@ -502,6 +518,9 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
     nxt = np.minimum(block + 1, n_kf - 1)
     formants = np.exp((1 - w)[:, None] * kf_f[block] + w[:, None] * kf_f[nxt])
     bws = np.exp((1 - w)[:, None] * kf_b[block] + w[:, None] * kf_b[nxt])
+    if kf_out is not None:  # D-211: the keyframes' shapes and closed poles, for the acoustic labels
+        kf_out.update(shapes=kf_sh, kf_f=kf_f, kf_b=kf_b,
+                    block=block, w=w, nxt=nxt, target_shapes=shapes)
     return resp, block, w, formants, bws
 
 
@@ -621,6 +640,27 @@ def _articulation(rng, cfg: SynthConfig, spk, n: int, tt) -> tuple[list, list]:
     return [float(x) for x in pg[at]], [float(x) for x in pm[at]]
 
 
+def _interactive_rng(seed: int, index: int) -> np.random.Generator:
+    """D-211: the generator of a clip's interactive choice and draws (`interactive_own_rng`)."""
+    return np.random.default_rng([seed, index, 211, 0])
+
+
+def _interactive_draw(cfg: SynthConfig, seed: int, index: int) -> bool:
+    """D-211: whether a tube clip is interactive under `interactive_own_rng` (the generator's first draw)."""
+    return bool(cfg.p_interactive > 0 and cfg.formant_constraint is None
+                and _interactive_rng(seed, index).random() < cfg.p_interactive)
+
+
+def _source_length(cfg: SynthConfig, seed: int, index: int, length: float) -> tuple[float, float | None]:
+    """D-211: the length the source's anatomy is drawn at, and the independent draw if one was made (else None)."""
+    if cfg.p_source_length_indep > 0:
+        g = np.random.default_rng([seed, index, 211, 1])
+        if g.random() < cfg.p_source_length_indep:
+            ls = float(g.uniform(*cfg.source_length_cm))
+            return ls, ls
+    return length, None
+
+
 def clip_length_inst(index: int, cfg: SynthConfig | None = None, seed: int = 0) -> np.ndarray:
     """Clip `index`'s per-frame instantaneous tract length (cm; D-051) without rendering: `generate`'s draws up to the
     transitions, copied in order (tube targets included; a coupled or interactive clip's glottis is drawn but not
@@ -636,7 +676,11 @@ def clip_length_inst(index: int, cfg: SynthConfig | None = None, seed: int = 0) 
     if not use_tube:
         return np.full(len(fi), length)
     spk = tube.sample_speaker(rng, length)
-    if cfg.p_interactive > 0 and cfg.formant_constraint is None and rng.random() < cfg.p_interactive:
+    if cfg.interactive_own_rng:  # D-211: the interactive draws are in their own generator, none in the clip's
+        if not _interactive_draw(cfg, seed, index) and cfg.p_coupling > 0 and rng.random() < cfg.p_coupling:
+            coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+            rng.uniform(*cfg.coupling_scale)
+    elif cfg.p_interactive > 0 and cfg.formant_constraint is None and rng.random() < cfg.p_interactive:
         coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
         rng.uniform(*cfg.interactive_sq)
         rng.uniform(*np.log(cfg.interactive_sub_gain))
@@ -692,6 +736,47 @@ def _acoustic_formants(traj: Trajectories, cycles: np.ndarray, coupled: dict, fo
     return out, a_mean, bout, te_s[np.minimum(fi * CTRL, len(te_s) - 1)]
 
 
+EPI_SECTIONS = 6  # D-203 amendment 1: the epilarynx as the mean area of the sections nearest the glottis
+
+
+def _interactive_acoustic(kf: dict, area: np.ndarray, voiced: np.ndarray, glottis, fi: np.ndarray) -> dict:
+    """D-211: an interactive feedback clip's acoustic formant and bandwidth labels (frames fi), as D-203 amendment 2
+    took them: each keyframe's poles with the glottis open at the clip's mean glottal area over its voiced frames
+    (`coupling.open_poles`, continued from the keyframe's closed poles; F1-F5 move, higher poles as closed), then
+    interpolated between keyframes in log frequency as the closed labels are. A pole whose continuation fails is NaN.
+    Also the interaction's strength: the mean area over the epilarynx's (the target shapes' mean of their first
+    EPI_SECTIONS sections) and the median acoustic-minus-closed shift in cents per label formant over voiced frames."""
+    hop = int(round(FS * 0.01))
+    v = np.repeat(voiced, hop)[: len(area)]
+    a_mean = float(area[: len(v)][v].mean()) if v.any() else float("nan")
+    kf_f, kf_b = kf["kf_f"], kf["kf_b"]  # log, (keyframes, N_POLES)
+    af, ab = kf_f.copy(), kf_b.copy()
+    n_fail = 0
+    for q, shape in enumerate(kf["shapes"]):
+        f, b = np.exp(kf_f[q]), np.exp(kf_b[q])
+        ok = np.isfinite(f) & np.isfinite(b)
+        if not (np.isfinite(a_mean) and a_mean > 0) or ok.sum() == 0:
+            af[q, :coupling.N_COUPLED], ab[q, :coupling.N_COUPLED] = np.nan, np.nan
+            n_fail += 1
+            continue
+        fo, bo = coupling.open_poles(shape, a_mean, glottis, f[ok], b[ok])
+        m = len(fo)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            af[q, :m], ab[q, :m] = np.log(fo), np.log(bo)
+        n_fail += int(np.any(~np.isfinite(fo[:min(m, N_LABEL_FORMANTS)])))
+    block, w, nxt = kf["block"], kf["w"], kf["nxt"]
+    F = np.exp((1 - w)[:, None] * af[block] + w[:, None] * af[nxt])[fi, :N_LABEL_FORMANTS]
+    B = np.exp((1 - w)[:, None] * ab[block] + w[:, None] * ab[nxt])[fi, :N_LABEL_FORMANTS]
+    Fc = np.exp((1 - w)[:, None] * kf_f[block] + w[:, None] * kf_f[nxt])[fi, :N_LABEL_FORMANTS]
+    epi = float(np.mean([s.areas[:EPI_SECTIONS].mean() for s in kf["target_shapes"]]))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        sh = 1200.0 * np.log2(F / Fc)
+    shift = [float(np.nanmedian(sh[voiced, k])) if np.isfinite(sh[voiced, k]).any() else float("nan")
+             for k in range(N_LABEL_FORMANTS)]
+    return {"F": F, "B": B, "area_mean_cm2": a_mean, "epi_area_cm2": epi, "strength": a_mean / epi,
+            "shift_cents": shift, "n_keyframes_failed": n_fail}
+
+
 def _chim_db(chim_c: dict, fi: np.ndarray, k: int) -> np.ndarray:
     """D-195: the frame's CHIMERA comb (dB) as the source label."""
     return 20.0 * np.log10(np.abs(chim_c["coefs"][fi, :k]) + 1e-300)
@@ -713,19 +798,26 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     tube_info, glottis, c_scale = None, None, None
     interactive, area_sq, sub_gain, feedback, closure = False, None, None, None, 1.0
     chimera = None  # D-190
+    src_len, src_len_drawn = _source_length(cfg, seed, index, length)  # D-211 (no draw at p_source_length_indep = 0)
     if use_tube:
         spk = tube.sample_speaker(rng, length)
         # no draw at p_interactive = 0 or p_coupling = 0, so earlier sets reproduce
-        if cfg.p_interactive > 0 and cfg.formant_constraint is None and rng.random() < cfg.p_interactive:
+        if cfg.interactive_own_rng:  # D-211: the choice and its draws in their own generator
+            gi = _interactive_rng(seed, index)
+            is_int = cfg.p_interactive > 0 and cfg.formant_constraint is None and gi.random() < cfg.p_interactive
+        else:
+            gi = rng
+            is_int = cfg.p_interactive > 0 and cfg.formant_constraint is None and rng.random() < cfg.p_interactive
+        if is_int:
             interactive = True
-            glottis = coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
-            area_sq = float(rng.uniform(*cfg.interactive_sq))
-            sub_gain = float(np.exp(rng.uniform(*np.log(cfg.interactive_sub_gain))))
-            feedback = cfg.interactive_coupled and (cfg.p_interactive_coupled >= 1 or rng.random() < cfg.p_interactive_coupled)
-            if cfg.p_lf_pulse > 0 and rng.random() < cfg.p_lf_pulse:
+            glottis = coupling.sample_glottis(gi, src_len, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+            area_sq = float(gi.uniform(*cfg.interactive_sq))
+            sub_gain = float(np.exp(gi.uniform(*np.log(cfg.interactive_sub_gain))))
+            feedback = cfg.interactive_coupled and (cfg.p_interactive_coupled >= 1 or gi.random() < cfg.p_interactive_coupled)
+            if cfg.p_lf_pulse > 0 and gi.random() < cfg.p_lf_pulse:
                 area_sq = None  # LF-derived pulse
             if cfg.interactive_closure is not None:
-                closure = float(np.exp(rng.uniform(*np.log(cfg.interactive_closure))))
+                closure = float(np.exp(gi.uniform(*np.log(cfg.interactive_closure))))
             if cfg.p_chimera_pulse > 0:  # D-190: own generator, so the clip's other draws stay
                 g190 = np.random.default_rng([seed, index, 190])
                 if g190.random() < cfg.p_chimera_pulse:
@@ -737,8 +829,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                     tension, breath = float(g190.uniform(*cfg.chimera_tension)), float(g190.uniform(*cfg.chimera_breathiness))
                     chimera = {"src": _replace(chimera_source.ChimeraSource.from_voice(
                         glottis.pressure / chimera_source.CM_H2O, breathiness=breath, tension=tension,
-                        body_scale=chimera_body_scale(length)), drift=0.0), "seed": int(g190.integers(0, 2**31 - 1)),
-                        "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length)}}
+                        body_scale=chimera_body_scale(src_len)), drift=0.0), "seed": int(g190.integers(0, 2**31 - 1)),
+                        "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(src_len)}}
                     if cfg.interactive_chimera_noise_gain is not None:  # D-194
                         chimera["noise"] = (float(cfg.interactive_chimera_noise_gain), int(g190.integers(0, 2**31 - 1)))
                         chimera["meta"]["noise_gain"] = float(cfg.interactive_chimera_noise_gain)
@@ -794,10 +886,13 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     logb = np.stack([_raised_cosine_steps(n, np.array(tt[1:]), np.log(np.nan_to_num(bw_targets[:, k], nan=100.0)), widths)
                      for k in range(tract.N_POLES)], 1)
     bws = np.where(np.isfinite(formants), np.exp(logb), np.nan)
+    want_ac = bool(interactive and feedback and labels and cfg.acoustic_labels and cfg.interactive_acoustic_labels)  # D-211
+    kf_keep, area_out = ({}, {}) if want_ac else (None, None)
+    d211_meta: dict = {}
     if interactive:
         kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
                                                                       cfg.interactive_z_rolloff_hz, cfg.interactive_oversample,
-                                                                      labels=labels)
+                                                                      labels=labels, kf_out=kf_keep)
         tube_info["n_keyframes"] = len(kf_shapes)
     extras = tract.sample_extras(rng, length, cfg.p_nasal, cfg.p_subglottal)
     if interactive:  # the load already has the subglottal resonances: keep only the nasal pair (drawn first)
@@ -818,12 +913,12 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
             from .kl_set import chimera_body_scale
 
             tension, breath = float(g195.uniform(*cfg.chimera_tension)), float(g195.uniform(*cfg.chimera_breathiness))
-            g_c = coupling.sample_glottis(g195, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
-            table = source_comb.chimera_cascade_table(tension, breath, chimera_body_scale(length), g_c)
+            g_c = coupling.sample_glottis(g195, src_len, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+            table = source_comb.chimera_cascade_table(tension, breath, chimera_body_scale(src_len), g_c)
             va = voice_env * loud
             coefs, te_c = source_comb.chimera_cascade_frames(table, va / va.max() if va.max() > 0 else va)
             chim_c = {"coefs": coefs, "te": te_c,
-                      "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(length),
+                      "meta": {"tension": tension, "breathiness": breath, "body_scale": chimera_body_scale(src_len),
                                "glottis": asdict(g_c)}}
     ros_c = None  # D-196
     if cfg.p_rosenberg_cascade > 0 and not interactive and chim_c is None:
@@ -832,7 +927,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
             from . import source_comb
 
             sq_c = float(g196.uniform(*cfg.cascade_sq))
-            g_r = coupling.sample_glottis(g196, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
+            g_r = coupling.sample_glottis(g196, src_len, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
             coefs, te_r = source_comb.rosenberg_cascade_frames(rd, sq_c, g_r)
             ros_c = {"coefs": coefs, "te": te_r, "meta": {"sq": sq_c, "glottis": asdict(g_r)}}
     src_c = chim_c or ros_c
@@ -872,7 +967,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                                               whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
                                               whisper_level=cfg.whisper_level, chimera=chimera,
                                               oversample=cfg.interactive_oversample, glottal_noise=g_noise,
-                                              lf_factors=lf_f)
+                                              lf_factors=lf_f, area_out=area_out)
     else:
         turb = None  # D-197
         if cfg.p_turbulence_aspiration > 0:
@@ -982,6 +1077,10 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
             # D-085: the same keys as a coupled clip, so mixed sets pack (uncoupled: acoustic = closed; the rest unknown)
             labels["formants_acoustic"] = labels["formants"].copy()
             labels["bandwidths_acoustic"] = labels["bandwidths"].copy()
+            if want_ac:  # D-211: the interactive tube's acoustic formants at the clip's mean voiced glottal area
+                d211 = _interactive_acoustic(kf_keep, area_out["area"], voiced, glottis, fi)
+                labels["formants_acoustic"], labels["bandwidths_acoustic"] = d211.pop("F"), d211.pop("B")
+                d211_meta.update(d211)
             labels["glottal_opening"] = np.full(len(fi), np.nan)
             labels["open_quotient"] = np.full(len(fi), np.nan)
             labels["coupling_df"] = np.full((len(fi), N_LABEL_FORMANTS), np.nan)
@@ -998,6 +1097,8 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     }
     if cfg.p_wide_bw > 0 or cfg.p_ra_offline > 0:  # D-160 (only when on, so earlier sets' meta is unchanged)
         meta["d160"] = {"wide_bw": wide_bw, "ra_factor": ra_factor}
+    if cfg.interactive_own_rng or cfg.interactive_acoustic_labels or cfg.p_source_length_indep > 0:  # D-211 (only when on)
+        meta["d211"] = {"source_length_cm": src_len_drawn, **d211_meta}
     if lf_f is not None:  # D-199 (only when drawn)
         meta["lf_offline"] = {"ra": lf_f[0], "rg": lf_f[1], "rk": lf_f[2]}
     if g_noise is not None:

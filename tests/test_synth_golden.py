@@ -346,6 +346,9 @@ IGNORED_FIELDS = {
                "turbulence_aspiration_gain"),
     **_ignored("D-190: the CHIMERA pulse's per-clip ranges on interactive clips: values only, `tube_chimera` covers "
                "the branch", "chimera_tension", "chimera_breathiness"),
+    **_ignored("D-211: the interactive draw's own generator, the interactive acoustic labels and the source-length "
+               "guard: off by default; tests/test_d211.py checks each against the clip it leaves unchanged",
+               "interactive_own_rng", "interactive_acoustic_labels", "p_source_length_indep", "source_length_cm"),
     **_ignored("KL-only draws and the sustained-articulation timing: values only, `kl_*` and "
                "`tube_articulation` cover their branches", "p_lf_pulse", "artic_hold_s", "artic_transition_s",
                "artic_pg_cm", "artic_pm_cm"),
