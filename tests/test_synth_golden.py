@@ -349,6 +349,8 @@ IGNORED_FIELDS = {
     **_ignored("D-211: the interactive draw's own generator, the interactive acoustic labels and the source-length "
                "guard: off by default; tests/test_d211.py checks each against the clip it leaves unchanged",
                "interactive_own_rng", "interactive_acoustic_labels", "p_source_length_indep", "source_length_cm"),
+    **_ignored("D-249: the close-vowel tract prior's jitter and minimum area: values only, at defaults that reproduce "
+               "every earlier draw; tests/test_d249.py checks the defaults and the opt-in", "vowel_jitter", "tube_min_area_cm2"),
     **_ignored("KL-only draws and the sustained-articulation timing: values only, `kl_*` and "
                "`tube_articulation` cover their branches", "p_lf_pulse", "artic_hold_s", "artic_transition_s",
                "artic_pg_cm", "artic_pm_cm"),

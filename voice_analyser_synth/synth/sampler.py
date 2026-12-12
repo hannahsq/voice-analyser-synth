@@ -67,6 +67,12 @@ class SynthConfig:
     # interpolated by length, 30 % uniform coverage around their weighted centre; cascade: PB's per-group tables
     # interpolated by length, with schwa, weighted the same way)
     vowel_dist: str = "box"
+    # D-249 (opt-in): "close" draws tube targets from tube.CLOSE_VOWELS (close vowels weighted up) around the same
+    # PB-fitted centres; the cascade treats it as "box". vowel_jitter is the vowel sampler's jitter (share of the box's
+    # width); tube_min_area_cm2 the narrowest substrate area a tube target may have (at Story's size). Defaults reproduce
+    # every earlier draw.
+    vowel_jitter: float = 0.15
+    tube_min_area_cm2: float = 0.1
     p_uniform_formants: float = 0.3
     # Cascade bandwidths: Hawks & Miller's f0 scaling uses the clip's centre f0 (None), or this fixed f0, which keeps
     # tract bandwidths independent of the source (D-020; 132 Hz is where the scaling is 1)
@@ -252,6 +258,15 @@ LENGTH_POPULATION = {
     "groups": (("women", 0.45, "normal", 15.6, 1.14), ("men", 0.45, "normal", 17.6, 0.89), ("children", 0.10, "uniform", 11.4, 14.5)),
     "p_cover": 0.2, "cover_cm": (10.3, 22.3),
 }
+
+
+def _q_draw(cfg, length: float):
+    """The tube's (q1, q2) draw for a clip: None (uniform over Story's box), conversational (D-022) or close (D-249)."""
+    if cfg.vowel_dist == "conversational":
+        return tube.vowel_q_sampler(tube.CONVERSATIONAL_VOWELS, tube.vowel_centres(length), jitter=cfg.vowel_jitter)
+    if cfg.vowel_dist == "close":
+        return tube.vowel_q_sampler(tube.CLOSE_VOWELS, tube.vowel_centres(length), jitter=cfg.vowel_jitter)
+    return None
 
 
 def _population_length(rng: np.random.Generator) -> tuple[float, str]:
@@ -693,9 +708,10 @@ def clip_length_inst(index: int, cfg: SynthConfig | None = None, seed: int = 0) 
     elif cfg.p_coupling > 0 and rng.random() < cfg.p_coupling:
         coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
         rng.uniform(*cfg.coupling_scale)
-    q_draw = tube.vowel_q_sampler(tube.CONVERSATIONAL_VOWELS, tube.vowel_centres(length)) if cfg.vowel_dist == "conversational" else None
+    q_draw = _q_draw(cfg, length)
     pg_at, pm_at = _articulation(rng, cfg, spk, n, tt)
     inst = [tube.sample_target(rng, spk, tract.N_POLES, tract.F_MAX_HZ, cfg.p_tube_constrict, q_draw=q_draw,
+                               min_area_cm2=cfg.tube_min_area_cm2,
                                pg_cm=pg_at[i], pm_cm=pm_at[i])[2]["length_cm"] for i in range(len(tt))]
     widths = rng.uniform(*cfg.transition_s, len(tt) - 1) * 1000
     return _raised_cosine_steps(n, np.array(tt[1:]), np.array(inst), widths)[fi]
@@ -837,9 +853,10 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         elif cfg.p_coupling > 0 and rng.random() < cfg.p_coupling:
             glottis = coupling.sample_glottis(rng, length, cfg.glottal_peak_area_cm2, cfg.glottal_gap_offset)
             c_scale = float(rng.uniform(*cfg.coupling_scale))
-        q_draw = tube.vowel_q_sampler(tube.CONVERSATIONAL_VOWELS, tube.vowel_centres(length)) if cfg.vowel_dist == "conversational" else None
+        q_draw = _q_draw(cfg, length)
         pg_at, pm_at = _articulation(rng, cfg, spk, n, tt)
         drawn = [tube.sample_target(rng, spk, tract.N_POLES, tract.F_MAX_HZ, cfg.p_tube_constrict, q_draw=q_draw,
+                                    min_area_cm2=cfg.tube_min_area_cm2,
                                     glottis=None if interactive else glottis, pg_cm=pg_at[i], pm_cm=pm_at[i])
                  for i in range(len(tt))]
         targets = np.array([d[0] for d in drawn])

@@ -100,6 +100,12 @@ CONVERSATIONAL_VOWELS = {
 }
 
 
+# D-249: the close vowels' share raised (the tract head's real /i/ and /u/ F1 read 100+ Hz high, D-246, shapes the
+# box prior almost never drew): every vowel equally likely, /i/ and /u/ three times, /I/ and /U/ twice. Used with a
+# lower minimum area (0.02 cm^2) and jitter 0.10, as `vowel_dist="close"`.
+CLOSE_VOWELS = {"N": 1.0, "I": 2.0, "i": 3.0, "E": 1.0, "A": 1.0, "ae": 1.0, "o": 1.0, "V": 1.0, "u": 3.0, "U": 2.0, "O": 1.0}
+
+
 def vowel_q_sampler(weights: dict, centres: dict, p_cover: float = 0.3, jitter: float = 0.15):
     """(q1, q2) draws: with p_cover uniform over a box the size of Story's, centred on the weighted mean of the vowel
     centres (coverage around the population's centre, not the box's); otherwise a vowel by weight, jittered by
