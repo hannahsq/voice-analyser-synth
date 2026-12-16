@@ -451,7 +451,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     into the loop (`render` glottal_noise) and replaces the aspiration, as in `kl_set` (D-189); the aspiration's noise
     draw is still made, so the clip's later draws stay. glottal_noise (D-199): (gain, seed) for the turbulence on any pulse,
     replacing the aspiration likewise (chimera["noise"] takes precedence); lf_factors: the LF pulse off Fant's line.
-    area_out (D-211): a dict that receives the glottal area track ("area"), for labels."""
+    area_out (D-211): a dict that receives the glottal area track ("area") and its glottal phase ("cycles"), for labels."""
     from scipy.signal import butter, sosfilt
 
     from . import filters
@@ -473,6 +473,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     area, pulse, va, cycles = src["area"], src["pulse"], src["va"], src["cycles"]
     if area_out is not None:  # D-211: the rendered glottal area (cm^2, per sample), for labels; nothing else changes
         area_out["area"] = np.asarray(area)
+        area_out["cycles"] = np.asarray(cycles)  # its glottal phase (the sampler's area labels)
     bt, bw = np.asarray(block_target, np.int64), np.asarray(block_w, float)
     turb = (chimera or {}).get("noise") or glottal_noise
     out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled, oversample=oversample,

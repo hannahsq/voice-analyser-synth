@@ -219,6 +219,12 @@ class SynthConfig:
     # keyframe and interpolated as the closed labels are. Feedback clips only (without it acoustic = closed). False:
     # acoustic = closed on every interactive clip, as before. Labels only; the audio is unchanged
     interactive_acoustic_labels: bool = False
+    # Area labels (voice-analyser's area pulse register, after D-266): label "area_cycle", per frame, the rendered
+    # glottal area (cm^2) over the glottal cycle containing the frame, at this many phases equally spaced from the
+    # cycle's start on the clip's glottal phase (`interactive.glottal_area_track`'s cycles; a CHIMERA pulse's own
+    # oscillation can sit anywhere in that cycle). NaN on unvoiced frames, frames whose cycle isn't wholly inside the
+    # clip, and every non-interactive clip, so mixed sets pack. Labels only: no draw, the audio is unchanged. 0: no label
+    area_label_points: int = 0
     # D-211: per clip, the chance the source's anatomy is drawn from a length of its own (uniform in source_length_cm, its
     # own generator [seed, index, 211, 1]) instead of the tract's: the interactive glottis, CHIMERA's body scale and the
     # glottis of CHIMERA's and Rosenberg's cascade sources. 0.0 draws nothing
@@ -755,6 +761,28 @@ def _acoustic_formants(traj: Trajectories, cycles: np.ndarray, coupled: dict, fo
 EPI_SECTIONS = 6  # D-203 amendment 1: the epilarynx as the mean area of the sections nearest the glottis
 
 
+def area_cycles(area: np.ndarray, cycles: np.ndarray, at: np.ndarray, voiced: np.ndarray, k: int) -> np.ndarray:
+    """Area labels (`SynthConfig.area_label_points`): for each sample index in `at`, the area over the glottal cycle
+    containing it (cycle m: the samples with floor(cycles) == m), at k phases m + j / k, linearly interpolated on the
+    phase with the neighbouring cycles' edge samples. (len(at), k) float32; NaN where not voiced or where the cycle
+    isn't wholly inside the track."""
+    n = min(len(area), len(cycles))
+    a, ph = np.asarray(area[:n], float), np.asarray(cycles[:n], float)
+    m = np.floor(ph).astype(np.int64)
+    out = np.full((len(at), k), np.nan, np.float32)
+    if n < 3 or np.any(np.diff(m) < 0):
+        return out
+    grid = np.arange(k) / k
+    for i, s in enumerate(np.asarray(at, np.int64)):
+        if not voiced[i] or not 0 <= s < n:
+            continue
+        lo, hi = np.searchsorted(m, m[s], "left"), np.searchsorted(m, m[s], "right")
+        if lo == 0 or hi >= n:
+            continue
+        out[i] = np.interp(m[s] + grid, ph[lo - 1:hi + 1], a[lo - 1:hi + 1])
+    return out
+
+
 def _interactive_acoustic(kf: dict, area: np.ndarray, voiced: np.ndarray, glottis, fi: np.ndarray) -> dict:
     """D-211: an interactive feedback clip's acoustic formant and bandwidth labels (frames fi), as D-203 amendment 2
     took them: each keyframe's poles with the glottis open at the clip's mean glottal area over its voiced frames
@@ -905,6 +933,9 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
     bws = np.where(np.isfinite(formants), np.exp(logb), np.nan)
     want_ac = bool(interactive and feedback and labels and cfg.acoustic_labels and cfg.interactive_acoustic_labels)  # D-211
     kf_keep, area_out = ({}, {}) if want_ac else (None, None)
+    want_area = bool(interactive and labels and cfg.area_label_points > 0)  # area labels: the rendered area and phase
+    if want_area and area_out is None:
+        area_out = {}
     d211_meta: dict = {}
     if interactive:
         kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
@@ -1081,6 +1112,9 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         "length_inst_cm": (_raised_cosine_steps(n, np.array(tt[1:]), np.array([d[2]["length_cm"] for d in drawn]), widths)[fi]
                            if use_tube else np.full(len(fi), length)),
     }
+    if cfg.area_label_points > 0:  # area labels (see SynthConfig.area_label_points)
+        labels["area_cycle"] = (area_cycles(area_out["area"], area_out["cycles"], fi * CTRL, voiced, cfg.area_label_points)
+                                if want_area else np.full((len(fi), cfg.area_label_points), np.nan, np.float32))
     if cfg.acoustic_labels:
         if coupled is not None:
             (labels["formants_acoustic"], labels["glottal_opening"], labels["bandwidths_acoustic"],
