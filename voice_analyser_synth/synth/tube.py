@@ -22,7 +22,7 @@ as the losses are switched on. They are exact roots of the tube's denominator, t
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -144,6 +144,7 @@ class TubeShape:
     areas: np.ndarray  # (N,) cm^2, glottis to lips
     lengths: np.ndarray  # (N,) cm per tubelet
     perimeter_factor: float = 1.0  # perimeter / circular perimeter (cross-section shape; scales wall and boundary losses)
+    piriform: "Piriform | None" = None  # D-280: the piriform fossae as side branches (None: none, every set before)
 
     @property
     def length_cm(self) -> float:
@@ -188,8 +189,52 @@ def length_function(base: np.ndarray, pg: float = 0.0, pm: float = 0.0, rg: floa
 # ----------------------------------------------------------------------------- acoustics
 
 
-def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool = True, wall=None
-                 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+@dataclass
+class Piriform:
+    """D-280: the piriform fossae, left and right, each a uniform lossy tube with soft walls closed at its far end,
+    joined to the tract at the section boundary nearest position_cm above the glottis. lengths are effective lengths
+    (the opening's end correction folded in), so each side's lossless zero is c / (4 length). scale multiplies the
+    shunt admittance (1 = as drawn; `piriform_poles` ramps it to follow the branch's poles from its zeros)."""
+
+    position_cm: float
+    lengths: np.ndarray  # (2,) cm
+    areas: np.ndarray  # (2,) cm^2
+    scale: float = 1.0
+
+    def zeros_hz(self) -> np.ndarray:
+        return C_CM_S / (4.0 * np.asarray(self.lengths, float))
+
+    def junction(self, shape: "TubeShape") -> int:
+        """Number of the shape's sections below the junction (at least 1)."""
+        edges = np.cumsum(shape.lengths)
+        return int(np.argmin(np.abs(edges - self.position_cm))) + 1
+
+
+# D-280 literature prior (Dang & Honda 1997, JASA 101:456, doi:10.1121/1.417990; Delvaux & Howard 2014, PLoS ONE
+# 9:e102680, doi:10.1371/journal.pone.0102680), at Story's length, scaled by rel = L / STORY_LENGTH_CM
+PIRIFORM_POSITION_CM = 2.0  # Dang & Honda's numerical model: 2 cm above the glottis (top of the laryngeal tube)
+PIRIFORM_ZERO_HZ = (4000.0, 5000.0)  # log-uniform; natural speech 4-5 kHz in men (zero / rel: shorter tracts higher)
+PIRIFORM_SIDE_SD = 0.03  # per-side log sd of the zero (left and right not significantly asymmetric)
+PIRIFORM_VOLUME_CM3 = (1.0, 1.6)  # per side, uniform (Dang & Honda Table I: 0.92-1.77), times rel^2
+
+
+def sample_piriform(rng: np.random.Generator, length_cm: float) -> Piriform:
+    """D-280: one speaker's fossae from the literature prior above (never fitted to evaluation sets or MRI audio)."""
+    rel = length_cm / STORY_LENGTH_CM
+    fz = np.exp(rng.uniform(*np.log(PIRIFORM_ZERO_HZ))) / rel * np.exp(rng.normal(0.0, PIRIFORM_SIDE_SD, 2))
+    vol = rng.uniform(*PIRIFORM_VOLUME_CM3, 2) * rel**2
+    lengths = C_CM_S / (4.0 * fz)
+    return Piriform(PIRIFORM_POSITION_CM * rel, lengths, vol / lengths)
+
+
+def _branch_ac(s: np.ndarray, pir: Piriform, loss: float) -> tuple[np.ndarray, np.ndarray]:
+    """A and C (each (2, len(s))) of the two closed branches' chain matrices: input admittance C / A."""
+    out = [chain_matrix(s, TubeShape(np.array([a]), np.array([l])), loss) for a, l in zip(pir.areas, pir.lengths)]
+    return np.array([o[0] for o in out]), np.array([o[2] for o in out])
+
+
+def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool = True, wall=None,
+                 regular: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Glottis-to-lips chain matrix [[A, B], [C, D]] at complex frequencies s (rad/s), any shape.
 
     loss scales every loss term and the radiation load (0 = lossless tube, open at the lips). walls False leaves the
@@ -200,6 +245,9 @@ def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool
     Sections use cosh(gl) and l sinhc(gl) forms, which are entire in gamma^2 = Z Y, so no branch choice is needed.
     All sections are computed at once and their 2x2 matrices multiplied pairwise in order (a tree of about log2(N)
     rounds instead of a loop over N sections: the same product, about 10x faster for the few points a pole search uses).
+    shape.piriform (D-280): the fossae's shunt admittance Y_l + Y_r (Y = C / A of each closed branch) joins after the
+    junction's section. regular True returns the matrix times A_l A_r, which is entire (the branches' zeros, where Y
+    has poles, become ordinary points): the pole search uses it; the ratio (A zr + B) / (C zr + D) is the same.
     """
     s = np.asarray(s, complex)[None, :]
     rs = np.sqrt(s)  # principal branch; the cut (negative real axis) is far from the formant poles
@@ -219,6 +267,19 @@ def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool
     with np.errstate(invalid="ignore", divide="ignore"):
         shc = np.where(np.abs(g) > 1e-8, np.sinh(g) / g, 1.0 + g2l2 / 6.0)
     A, B, C, D = ch, z * l * shc, y * l * shc, ch  # per section [[ch, sb], [sc, ch]], glottis first
+    pir = shape.piriform
+    if pir is not None:  # D-280: M_k @ [[P, 0], [Q, P]] (P = A_l A_r, Q = C_l A_r + C_r A_l), divided by P unless regular
+        ba, bc = _branch_ac(s[0], pir, loss)
+        P, Q = ba[0] * ba[1], pir.scale * (bc[0] * ba[1] + bc[1] * ba[0])
+        if not regular:
+            P, Q = np.ones_like(P), Q / P
+        k = pir.junction(shape) - 1
+        A, B, C, D = A.copy(), B * 1.0, C.copy(), D * 1.0
+        if regular:  # every other section times 1, this one's both columns' scale P, the shunt's Q
+            ak, bk, ck, dk = A[k].copy(), B[k].copy(), C[k].copy(), D[k].copy()
+            A[k], B[k], C[k], D[k] = ak * P + bk * Q, bk * P, ck * P + dk * Q, dk * P
+        else:
+            A[k], C[k] = A[k] + B[k] * Q, C[k] + D[k] * Q
     while len(A) > 1:
         if len(A) % 2:  # an identity section at the lips end keeps the pairs aligned
             one, zero = np.ones_like(A[:1]), np.zeros_like(A[:1])
@@ -228,9 +289,10 @@ def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool
     return A[0], B[0], C[0], D[0]
 
 
-def _chain_cd(s: np.ndarray, shape: TubeShape, loss: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
-    """C and D of the glottis-to-lips chain matrix (`chain_matrix`)."""
-    return chain_matrix(s, shape, loss)[2:]
+def _chain_cd(s: np.ndarray, shape: TubeShape, loss: float = 1.0, regular: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """C and D of the glottis-to-lips chain matrix (`chain_matrix`); regular (D-280) only matters with fossae, whose
+    zeros it removes from the denominator's poles, so the pole searches see an entire function."""
+    return chain_matrix(s, shape, loss, regular=regular)[2:]
 
 
 def _radiation(s: np.ndarray, lip_area: float) -> np.ndarray:
@@ -239,15 +301,15 @@ def _radiation(s: np.ndarray, lip_area: float) -> np.ndarray:
     return s * lr * rr / (rr + s * lr)
 
 
-def _denominator(s: np.ndarray, shape: TubeShape, loss: float = 1.0) -> np.ndarray:
-    C, D = _chain_cd(s, shape, loss)
+def _denominator(s: np.ndarray, shape: TubeShape, loss: float = 1.0, regular: bool = True) -> np.ndarray:
+    C, D = _chain_cd(s, shape, loss, regular)
     return C * loss * _radiation(s, shape.areas[-1]) + D
 
 
 def transfer(f_hz: np.ndarray, shape: TubeShape) -> np.ndarray:
     """U_lips / U_glottis at real frequencies (Hz); 1 at DC."""
     s = 2j * np.pi * np.maximum(np.asarray(f_hz, float), 1e-3)
-    return 1.0 / _denominator(s, shape)
+    return 1.0 / _denominator(s, shape, regular=False)
 
 
 def poles(shape: TubeShape, f_max_hz: float = F_SEARCH_MAX_HZ, n_loss_steps: int = 4, tol_hz: float = 1e-6
@@ -323,6 +385,88 @@ def _continue_roots(shape: TubeShape, s: np.ndarray, n_loss_steps: int, tol_hz: 
         raise RuntimeError("tube pole continuation lost track of a root")
     order = np.argsort(F)
     return F[order], Bw[order]
+
+
+def _newton_in_order(shape: TubeShape, s: np.ndarray, tol_hz: float, max_iter: int = 40) -> np.ndarray:
+    """Roots of the (regular) denominator near s, each kept in its seed's place. Raises RuntimeError if not converged."""
+    s = np.asarray(s, complex)
+    n = len(s)
+    for _ in range(max_iter):
+        h = 1e-5 * np.abs(s)
+        d = _denominator(np.concatenate([s, s + h, s - h]), shape)
+        step = d[:n] / ((d[n:2 * n] - d[2 * n:]) / (2 * h))
+        s = s - step
+        if np.all(np.abs(step) < 2 * np.pi * tol_hz):
+            return s
+    raise RuntimeError("piriform pole search did not converge")
+
+
+def _split_piriform(s: np.ndarray, n_tract: int, f_max_hz: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    F, Bw = s.imag / (2 * np.pi), -s.real / np.pi
+    gap = np.abs(s[:, None] - s[None, :]) + np.diag(np.full(len(s), np.inf))
+    if np.any(Bw <= 0) or np.any(F <= 0) or (len(s) > 1 and gap.min() < 2 * np.pi * 1.0):  # F <= 0: a root crossed to its conjugate
+        raise RuntimeError("piriform pole continuation lost track of a root")
+    ft, bt, fb, bb = F[:n_tract], Bw[:n_tract], F[n_tract:], Bw[n_tract:]
+    order = np.argsort(ft)
+    ft, bt = ft[order], bt[order]
+    keep = ft <= f_max_hz
+    return ft[keep], bt[keep], fb, bb
+
+
+def piriform_poles(shape: TubeShape, f_max_hz: float = F_SEARCH_MAX_HZ, n_steps: int = 12, tol_hz: float = 1e-6
+                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """D-280: the poles of a tract with fossae, the tract's own (ascending, below f_max_hz) apart from the branches'
+    (one per side, in side order). Starts from the poles of the tract without the fossae (`poles`, searched to 1.15 x
+    f_max_hz so a pole the branch lowers below f_max_hz is followed) and each branch's own zero (its A = 0, lossy), then
+    Newton's method follows every root as the branches' admittance grows from 1e-4 of its value to full (the branches' own zeros stay put) (geometric steps,
+    doubled up to 4 times if a root is lost). Raises RuntimeError if the roots can't be told apart."""
+    pir = shape.piriform
+    if pir is None:
+        f, b = poles(shape, f_max_hz)
+        return f, b, np.zeros(0), np.zeros(0)
+    base = replace(shape, piriform=None)
+    f0, b0 = poles(base, f_max_hz * 1.15)
+    st = -np.pi * b0 + 2j * np.pi * f0
+    sb = []
+    for a, l in zip(pir.areas, pir.lengths):  # the closed branch's lossy zero: A(s) = 0, from the lossless quarter wave
+        one = TubeShape(np.array([a]), np.array([l]))
+        z = 2j * np.pi * C_CM_S / (4.0 * l) - np.pi * 50.0
+        for _ in range(40):
+            h = 1e-5 * abs(z)
+            v = chain_matrix(np.array([z, z + h, z - h]), one)[0]
+            step = v[0] / ((v[1] - v[2]) / (2 * h))
+            z = z - step
+            if abs(step) < 2 * np.pi * 1e-6:
+                break
+        sb.append(z)
+    s0 = np.concatenate([st, np.array(sb)])
+    steps = n_steps
+    while True:
+        try:
+            s = s0
+            for i, sc in enumerate(np.geomspace(1e-4, 1.0, steps + 1)):
+                last = i == steps
+                s = _newton_in_order(replace(shape, piriform=replace(pir, scale=pir.scale * sc)), s,
+                                     tol_hz if last else 0.5)
+            return _split_piriform(s, len(st), f_max_hz)
+        except RuntimeError:
+            if steps >= n_steps * 16:
+                raise
+            steps *= 2
+
+
+def refine_piriform(shape: TubeShape, f_tract: np.ndarray, b_tract: np.ndarray, f_branch: np.ndarray,
+                    b_branch: np.ndarray, f_max_hz: float = F_SEARCH_MAX_HZ, tol_hz: float = 1e-6
+                    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """D-280: `piriform_poles` from nearby guesses (a neighbouring shape's poles, tract and branch apart), by Newton's
+    method alone, as `refine_poles`. Raises RuntimeError if a root moves more than 10 % (so a tract pole and a branch
+    pole near each other cannot swap labels unnoticed; the caller falls back to `piriform_poles`) or two meet."""
+    f0 = np.concatenate([f_tract, f_branch])
+    b0 = np.concatenate([b_tract, b_branch])
+    s = _newton_in_order(shape, -np.pi * b0 + 2j * np.pi * f0, tol_hz)
+    if np.any(np.abs(s.imag / (2 * np.pi) / f0 - 1) > 0.1):
+        raise RuntimeError("piriform refinement left its root")
+    return _split_piriform(s, len(f_tract), f_max_hz)
 
 
 # ----------------------------------------------------------------------------- shape construction

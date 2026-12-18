@@ -353,6 +353,9 @@ IGNORED_FIELDS = {
                "tests/test_area_labels.py checks the audio and every other label unchanged", "area_label_points"),
     **_ignored("D-273/D-274: the interactive tube's subglottal load, 'lumped' by default (every case unchanged); "
                "test_interactive checks that 'airway' keeps the clip's draws and labels", "interactive_subglottal"),
+    **_ignored("D-280: the piriform fossae on the interactive tube, off by default (every case unchanged); "
+               "test_interactive checks the option keeps the clip's draws and the branch's zero and poles",
+               "interactive_piriform"),
     **_ignored("D-275, D-278: the loop's load construction, 'causal' by default, which every interactive tube case "
                "renders with; test_interactive checks the causal load's passivity and instantaneous term", "interactive_load"),
     **_ignored("D-249: the close-vowel tract prior's jitter and minimum area: values only, at defaults that reproduce "

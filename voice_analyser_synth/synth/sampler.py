@@ -7,7 +7,7 @@ t = i * hop), read off the same control trajectories the audio was rendered from
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 
@@ -219,6 +219,11 @@ class SynthConfig:
     # D-275: how the loop's discrete load is built from the load impedance (`interactive.tract_responses` load):
     # "causal" (from Re Z, passive at Nyquist), the default since D-278; "truncated" reproduces earlier sets. No draw
     interactive_load: str = "causal"
+    # D-280: the piriform fossae as two closed side branches of the interactive tube (`tube.Piriform`, literature sizes:
+    # `tube.sample_piriform`), drawn from a generator of their own ([seed, index, 280]) so the clip's other draws stay.
+    # Labels are then the branched tract's own poles, the branches' poles kept apart (meta tube.piriform). False (the
+    # default) reproduces every earlier set
+    interactive_piriform: bool = False
     # D-211: the interactive choice and its draws (glottis, speed quotient, subglottal gain, feedback, LF pulse, closure)
     # from a generator of their own ([seed, index, 211, 0]) instead of the clip's, so a clip converted to the interactive
     # tube keeps every other draw (speaker, targets, f0, timing). False: the clip's generator, as every set before
@@ -492,23 +497,74 @@ class _NoLabels(Exception):
 
 
 def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1, labels=True,
-                       kf_out: dict | None = None, sub=None, load="truncated"):
+                       kf_out: dict | None = None, sub=None, load="truncated", piriform=None, pir_meta: dict | None = None):
     """Keyframed tract for the interactive source. The articulatory path (the fractional target index per control
     point, with the formants' raised-cosine transitions) is sampled at quarter steps; each keyframe is the area
     function blended between its two targets (`interactive.blend_shapes`), with its own impulse responses and poles.
     Labels interpolate the keyframes' poles in log frequency; the source blends their responses linearly, so the
     two agree to within a quarter step. Returns responses, per-control-point keyframe index and weight, and label
     formants and bandwidths (n, N_POLES) (the tube's own bandwidths). sub (D-273): a `branches.Subglottal` airway as the
-    load's subglottal part in place of the lumped resonances."""
+    load's subglottal part in place of the lumped resonances. piriform (D-280): a `tube.Piriform` joined to every
+    keyframe's tract; labels are then the branched tract's own poles (`tube.piriform_poles`), the branches' poles kept
+    out of them, and pir_meta (a dict) gets the targets' branch poles and the pole searches' fallback and failure counts."""
     T = len(drawn)
     shapes = [_target_shape(spk, d[2]) for d in drawn]
+    if piriform is not None:
+        shapes = [replace(s, piriform=piriform) for s in shapes]
+        pir_meta = {} if pir_meta is None else pir_meta
+        pir_meta.update(n_keyframes=0, n_refine_fallback=0, n_failed=0, branch_pole_hz=[None] * T)
+        tgt: dict = {}
+
+        def target(j):
+            if j not in tgt:
+                try:
+                    tgt[j] = tube.piriform_poles(shapes[j], tract.F_MAX_HZ)
+                    pir_meta["branch_pole_hz"][j] = tgt[j][2].tolist()
+                except RuntimeError:
+                    tgt[j] = None
+            return tgt[j]
+
+        def fill(res):
+            f, b = np.full(tract.N_POLES, np.nan), np.full(tract.N_POLES, np.nan)
+            if res is not None:
+                k = min(len(res[0]), tract.N_POLES)
+                f[:k], b[:k] = res[0][:k], res[1][:k]
+            return f, b
     path = _raised_cosine_steps(n, np.array(tt[1:]), np.arange(T, dtype=float), widths) * KEYFRAMES_PER_STEP
     n_kf = int(np.floor(path.max() + 1e-9)) + 2
     n_kf = min(n_kf, (T - 1) * KEYFRAMES_PER_STEP + 1)
     resp, kf_f, kf_b, kf_sh = [], [], [], []
     for q in range(n_kf):
         j, r = divmod(q, KEYFRAMES_PER_STEP)
-        if r == 0:
+        if piriform is not None:  # D-280
+            shape = shapes[j] if r == 0 else interactive_source.blend_shapes(shapes[j], shapes[j + 1], r / KEYFRAMES_PER_STEP)
+            res = None
+            if labels:
+                pir_meta["n_keyframes"] += 1
+                if r == 0:
+                    res = target(j)
+                else:
+                    ta, tb, wq = target(j), target(j + 1), r / KEYFRAMES_PER_STEP
+                    try:
+                        if ta is None or tb is None:
+                            raise RuntimeError("a target's poles are missing")
+                        m = min(len(ta[0]), len(tb[0]))
+
+                        def li(x, y):
+                            return np.exp((1 - wq) * np.log(x) + wq * np.log(y))
+
+                        res = tube.refine_piriform(shape, li(ta[0][:m], tb[0][:m]), li(ta[1][:m], tb[1][:m]),
+                                                   li(ta[2], tb[2]), li(ta[3], tb[3]), tract.F_MAX_HZ)
+                    except RuntimeError:
+                        pir_meta["n_refine_fallback"] += 1
+                        try:
+                            res = tube.piriform_poles(shape, tract.F_MAX_HZ)
+                        except RuntimeError:
+                            res = None
+                if res is None:
+                    pir_meta["n_failed"] += 1
+            f, b = fill(res)
+        elif r == 0:
             shape = shapes[j]
             f, b = drawn[j][0], drawn[j][1] / spk.bw_scale
         else:
@@ -960,10 +1016,20 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                                        "trachea_area_cm2": float(airway.areas[0]), "wall_m": airway.wall_m}
         elif cfg.interactive_subglottal != "lumped":
             raise ValueError(f"interactive_subglottal: {cfg.interactive_subglottal!r} (lumped or airway)")
+        piriform, pir_meta = None, None
+        if cfg.interactive_piriform:  # D-280: own generator, so the clip's other draws stay
+            piriform = tube.sample_piriform(np.random.default_rng([seed, index, 280]), spk.length_cm)
+            pir_meta = {}
         kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
                                                                       cfg.interactive_z_rolloff_hz, cfg.interactive_oversample,
                                                                       labels=labels, kf_out=kf_keep, sub=airway,
-                                                                      load=cfg.interactive_load)
+                                                                      load=cfg.interactive_load, piriform=piriform,
+                                                                      pir_meta=pir_meta)
+        if piriform is not None:
+            tube_info["piriform"] = {"position_cm": float(piriform.position_cm),
+                                     "lengths_cm": piriform.lengths.tolist(), "areas_cm2": piriform.areas.tolist(),
+                                     "zero_hz": piriform.zeros_hz().tolist(),
+                                     "volume_cm3": (piriform.lengths * piriform.areas).tolist(), **pir_meta}
         tube_info["n_keyframes"] = len(kf_shapes)
     extras = tract.sample_extras(rng, length, cfg.p_nasal, cfg.p_subglottal)
     if interactive:  # the load already has the subglottal resonances: keep only the nasal pair (drawn first)

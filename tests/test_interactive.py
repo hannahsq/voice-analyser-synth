@@ -396,6 +396,54 @@ def test_sampler_airway_subglottal_option():
         sampler.generate(0, replace(cfg, interactive_subglottal="branches"), seed=5059)
 
 
+def test_sampler_piriform_option():
+    """D-280: the fossae keep the clip's draws (f0, timing, targets), change the audio and the formant labels, stay
+    finite at oversample 2, and record themselves (zeros, branch poles, search counts) in the metadata."""
+    from dataclasses import replace
+
+    from voice_analyser_synth.synth import sampler
+
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.0, 1.0))
+    a = sampler.generate(0, cfg, seed=5059)
+    b = sampler.generate(0, replace(cfg, interactive_piriform=True), seed=5059)
+    assert "piriform" not in a.meta["tube"]
+    p = b.meta["tube"]["piriform"]
+    assert len(p["zero_hz"]) == 2 and p["n_failed"] == 0 and all(x is not None for x in p["branch_pole_hz"])
+    assert np.array_equal(a.labels["f0"], b.labels["f0"], equal_nan=True)
+    assert a.meta["tube"]["targets"] == b.meta["tube"]["targets"]
+    assert not np.array_equal(a.labels["formants"], b.labels["formants"], equal_nan=True)
+    assert np.isfinite(b.audio).all() and not np.allclose(a.audio, b.audio)
+
+
+@pytest.mark.parametrize("vowel", ["A", "i", "u"])
+def test_piriform_branch(vowel):
+    """D-280: without fossae every tube result is bit-identical to the plain shape's; with them the transfer has its
+    zero near the lower side's quarter-wave zero, the regular and plain matrices give the same load, the continuation
+    returns one branch pole per side, and the refinement from those poles finds them again."""
+    from dataclasses import replace
+
+    shape = tube.build_shape(*tube.STORY_VOWELS[vowel], 17.5)
+    s = 2j * np.pi * np.linspace(50, 7900, 400)
+    plain = tube.chain_matrix(s, shape)
+    assert all(np.array_equal(x, y) for x, y in zip(plain, tube.chain_matrix(s, shape, regular=True)))
+    pir = tube.sample_piriform(np.random.default_rng(1), 17.5)
+    br = replace(shape, piriform=pir)
+    A, B, C, D = tube.chain_matrix(s, br)
+    Ar, Br, Cr, Dr = tube.chain_matrix(s, br, regular=True)
+    zr = tube._radiation(s, shape.areas[-1])
+    assert np.allclose((A * zr + B) / (C * zr + D), (Ar * zr + Br) / (Cr * zr + Dr), rtol=1e-8)
+    f = np.arange(3000.0, 7000.0, 2.0)
+    h = np.abs(tube.transfer(f, br))
+    fz = pir.zeros_hz().min()
+    assert abs(f[np.argmin(h)] / fz - 1) < 0.03
+    ft, bt, fb, bb = tube.piriform_poles(br, 7600.0)
+    assert len(fb) == 2 and np.all(bt > 0) and np.all(bb > 0)
+    r = tube.refine_piriform(br, ft, bt, fb, bb, 7600.0)
+    assert np.allclose(r[0], ft) and np.allclose(r[2], fb)
+    zl, hl = it.tract_frequency_responses(br, f)
+    assert np.all(zl.real >= 0)
+
+
 @pytest.mark.parametrize("vowel", ["A", "i", "u"])
 def test_causal_load_is_passive_and_keeps_the_instantaneous_term(vowel):
     """D-275: the load built from Re Z keeps z[0], is passive on the loop's grid (the truncated one isn't at Nyquist

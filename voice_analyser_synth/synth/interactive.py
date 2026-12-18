@@ -579,6 +579,6 @@ def residual_oscillation(coupled: np.ndarray, uncoupled: np.ndarray, win: int = 
 
 def blend_shapes(a: TubeShape, b: TubeShape, w: float) -> TubeShape:
     """Area function between two articulations: diameters and tubelet lengths linear in w (Story's model is linear in
-    diameter), perimeter factor from a (the same speaker)."""
+    diameter), perimeter factor and piriform fossae (D-280) from a (the same speaker)."""
     d = (1.0 - w) * np.sqrt(a.areas) + w * np.sqrt(b.areas)
-    return TubeShape(d * d, (1.0 - w) * a.lengths + w * b.lengths, a.perimeter_factor)
+    return TubeShape(d * d, (1.0 - w) * a.lengths + w * b.lengths, a.perimeter_factor, a.piriform)
