@@ -197,19 +197,28 @@ class SynthConfig:
     asp_fit_level_slopes: tuple[float, float] = (0.0, 0.0)
     # D-191: the coupled loop's load impedance rolled off from this frequency to zero at Nyquist
     # (`interactive.tract_responses` z_rolloff_hz): without it about half of interactive clips at train_v2's config
-    # oscillate at Nyquist (D-191, D-193). 7000, the default since D-193 accepted it (residual oscillation on 1 of 160
-    # clips: `interactive.residual_oscillation` finds such clips); None reproduces D-026's sets; no draw
-    interactive_z_rolloff_hz: float | None = 7000.0
+    # oscillate at Nyquist (D-191, D-193). None, the default since D-278 (the causal load at 32 kHz needs no roll-off);
+    # 7000 (with interactive_load "truncated" and interactive_oversample 1) reproduces sets rendered from D-193 to
+    # D-278, None with those D-026's sets; no draw
+    interactive_z_rolloff_hz: float | None = None
     # D-192: the coupled loop at this multiple of 16 kHz (`interactive.render` oversample; noise and labels stay at
-    # 16 kHz). 1, the loop as it was: D-192 didn't accept 2 (the oscillation moved to the 32 kHz loop's own Nyquist on
-    # the shortest tracts); kept for accuracy checks; no draw
-    interactive_oversample: int = 1
+    # 16 kHz). 2, the default since D-278 with the causal load (D-276/D-277: the speech band converges with the rate,
+    # and 32 kHz removes most of the 16 kHz loop's tilt); 1 reproduces earlier sets; no draw
+    interactive_oversample: int = 2
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
     # reproduces earlier sets
     interactive_return: bool = False
     # subglottal resonance strength between speakers: the subglottal impedance's magnitude x log-uniform in this range
     interactive_sub_gain: tuple[float, float] = (0.5, 2.0)
+    # D-273: the interactive tube's subglottal load. "lumped": three fixed resonances scaled by sub_scale and sub_gain
+    # (every set before). "airway": branches.py's trachea and bronchi with yielding walls (`branches.AIRWAY`), sized by
+    # the source length and jittered (length, area, wall mass) from a generator of its own ([seed, index, 273]), so the
+    # clip's other draws stay; sub_gain is still drawn but unused
+    interactive_subglottal: str = "lumped"
+    # D-275: how the loop's discrete load is built from the load impedance (`interactive.tract_responses` load):
+    # "causal" (from Re Z, passive at Nyquist), the default since D-278; "truncated" reproduces earlier sets. No draw
+    interactive_load: str = "causal"
     # D-211: the interactive choice and its draws (glottis, speed quotient, subglottal gain, feedback, LF pulse, closure)
     # from a generator of their own ([seed, index, 211, 0]) instead of the clip's, so a clip converted to the interactive
     # tube keeps every other draw (speaker, targets, f0, timing). False: the clip's generator, as every set before
@@ -483,13 +492,14 @@ class _NoLabels(Exception):
 
 
 def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_hz=None, oversample=1, labels=True,
-                       kf_out: dict | None = None):
+                       kf_out: dict | None = None, sub=None, load="truncated"):
     """Keyframed tract for the interactive source. The articulatory path (the fractional target index per control
     point, with the formants' raised-cosine transitions) is sampled at quarter steps; each keyframe is the area
     function blended between its two targets (`interactive.blend_shapes`), with its own impulse responses and poles.
     Labels interpolate the keyframes' poles in log frequency; the source blends their responses linearly, so the
     two agree to within a quarter step. Returns responses, per-control-point keyframe index and weight, and label
-    formants and bandwidths (n, N_POLES) (the tube's own bandwidths)."""
+    formants and bandwidths (n, N_POLES) (the tube's own bandwidths). sub (D-273): a `branches.Subglottal` airway as the
+    load's subglottal part in place of the lumped resonances."""
     T = len(drawn)
     shapes = [_target_shape(spk, d[2]) for d in drawn]
     path = _raised_cosine_steps(n, np.array(tt[1:]), np.arange(T, dtype=float), widths) * KEYFRAMES_PER_STEP
@@ -524,11 +534,12 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
                 except RuntimeError:  # rare: this keyframe's labels stay NaN (masked in the loss)
                     pass
         r = interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
-                                               z_rolloff_hz=z_rolloff_hz)
+                                               z_rolloff_hz=z_rolloff_hz, sub=sub, load=load)
         if oversample > 1:  # D-192: the loop's responses at oversample x FS (same duration and frequency spacing)
             r.os = interactive_source.tract_responses(shape, FS * oversample, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
                                                       n_ir=interactive_source.N_IR * oversample,
-                                                      n_fft=interactive_source.N_FFT * oversample, z_rolloff_hz=z_rolloff_hz)
+                                                      n_fft=interactive_source.N_FFT * oversample, z_rolloff_hz=z_rolloff_hz,
+                                                      sub=sub, load=load)
         resp.append(r)
         kf_sh.append(shape)
         kf_f.append(f)
@@ -938,9 +949,20 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
         area_out = {}
     d211_meta: dict = {}
     if interactive:
+        airway = None
+        if cfg.interactive_subglottal == "airway":  # D-273: own generator, so the clip's other draws stay
+            from . import branches
+
+            airway = branches.subglottal(src_len, branches.AIRWAY_DX, np.random.default_rng([seed, index, 273]),
+                                         branches.AIRWAY)
+            tube_info["subglottal"] = {"mode": "airway", "length_cm": float(len(airway.areas) * airway.dx),
+                                       "trachea_area_cm2": float(airway.areas[0]), "wall_m": airway.wall_m}
+        elif cfg.interactive_subglottal != "lumped":
+            raise ValueError(f"interactive_subglottal: {cfg.interactive_subglottal!r} (lumped or airway)")
         kf_shapes, kf_block, kf_w, formants, bws = _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain,
                                                                       cfg.interactive_z_rolloff_hz, cfg.interactive_oversample,
-                                                                      labels=labels, kf_out=kf_keep)
+                                                                      labels=labels, kf_out=kf_keep, sub=airway,
+                                                                      load=cfg.interactive_load)
         tube_info["n_keyframes"] = len(kf_shapes)
     extras = tract.sample_extras(rng, length, cfg.p_nasal, cfg.p_subglottal)
     if interactive:  # the load already has the subglottal resonances: keep only the nasal pair (drawn first)

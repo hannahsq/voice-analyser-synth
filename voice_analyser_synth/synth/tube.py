@@ -188,12 +188,15 @@ def length_function(base: np.ndarray, pg: float = 0.0, pm: float = 0.0, rg: floa
 # ----------------------------------------------------------------------------- acoustics
 
 
-def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool = True
+def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool = True, wall=None
                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Glottis-to-lips chain matrix [[A, B], [C, D]] at complex frequencies s (rad/s), any shape.
 
     loss scales every loss term and the radiation load (0 = lossless tube, open at the lips). walls False leaves the
-    yielding-wall shunt out (bony or cartilaginous tubes: the nasal passages and trachea in `branches`).
+    yielding-wall shunt out (bony or cartilaginous tubes: the nasal passages in `branches`). wall (D-273): the wall's
+    (mass, resistance, stiffness) per unit area, each a scalar or one value per section, in place of the soft-tissue
+    WALL_M, WALL_B, WALL_K; the shunt then uses the circular perimeter, so shape.perimeter_factor scales only the
+    boundary-layer losses. None (the default) keeps every earlier result unchanged.
     Sections use cosh(gl) and l sinhc(gl) forms, which are entire in gamma^2 = Z Y, so no branch choice is needed.
     All sections are computed at once and their 2x2 matrices multiplied pairwise in order (a tree of about log2(N)
     rounds instead of a loop over N sections: the same product, about 10x faster for the few points a pole search uses).
@@ -203,8 +206,13 @@ def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool
     area, l = np.asarray(shape.areas, float)[:, None], np.asarray(shape.lengths, float)[:, None]
     perim = shape.perimeter_factor * 2.0 * np.sqrt(np.pi * area)
     z = s * RHO / area + loss * perim / area**2 * np.sqrt(RHO * MU) * rs
+    if wall is None:
+        shunt = loss * perim / (WALL_B + s * WALL_M + WALL_K / s) if walls else 0.0
+    else:
+        wm, wb, wk = (np.broadcast_to(np.asarray(v, float), area.shape[:1])[:, None] for v in wall)
+        shunt = loss * 2.0 * np.sqrt(np.pi * area) / (wb + s * wm + wk / s) if walls else 0.0
     y = (s * area / (RHO * C_CM_S**2) + loss * perim * (ETA - 1) / (RHO * C_CM_S**2) * np.sqrt(LAMBDA_OVER_CP / RHO) * rs
-         + (loss * perim / (WALL_B + s * WALL_M + WALL_K / s) if walls else 0.0))
+         + shunt)
     g2l2 = z * y * l * l
     g = np.sqrt(g2l2)
     ch = np.cosh(g)

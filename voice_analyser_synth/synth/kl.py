@@ -342,6 +342,8 @@ def _sub_args(sub: Subglottal | None, oversample: int) -> tuple:
     dx = section_length(oversample)
     if abs(sub.dx - dx) > 1e-9:
         raise ValueError("subglottal sections must be the waveguide's (branches.subglottal(..., kl.section_length()))")
+    if sub.wall_m is not None:
+        raise ValueError("KL's subglottal waveguide is rigid: yielding airway walls (D-273) are for the interactive tube")
     g, z, _ = _loss_filters(_loss_eps(sub.areas, sub.perimeter_factor, dx)[None, :], oversample)
     alpha = 1.0 - np.exp(-2.0 * np.pi * sub.lung_fc_hz / (FS * oversample))
     return sub.areas.astype(float), g, z, np.array([sub.lung_r, alpha])

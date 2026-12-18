@@ -338,10 +338,10 @@ IGNORED_FIELDS = {
     **_ignored("D-160: off by default (every case unchanged), each from a generator of its own; test_synth_d160 checks "
                "that off reproduces the clip and that on changes only the bandwidths or the source",
                "p_wide_bw", "wide_bw_caps", "p_ra_offline", "ra_factor"),
-    **_ignored("D-192: 1 by default (not accepted; kept for accuracy checks); test_interactive checks the oversampled "
-               "loop", "interactive_oversample"),
-    **_ignored("D-191, D-193: 7000 by default, which every tube case renders with; test_interactive checks the load "
-               "it leaves and that it removes an oscillating clip's residual", "interactive_z_rolloff_hz"),
+    **_ignored("D-192, D-278: 2 by default, which every interactive tube case renders with; test_interactive checks "
+               "the oversampled loop", "interactive_oversample"),
+    **_ignored("D-191, D-193, D-278: None by default, which every interactive tube case renders with; test_interactive "
+               "checks the load 7000 leaves and that it removes an oscillating clip's residual", "interactive_z_rolloff_hz"),
     **_ignored("D-197: the turbulence aspiration's gain: a value only, `cascade_turbulence` covers the branch",
                "turbulence_aspiration_gain"),
     **_ignored("D-190: the CHIMERA pulse's per-clip ranges on interactive clips: values only, `tube_chimera` covers "
@@ -351,6 +351,10 @@ IGNORED_FIELDS = {
                "interactive_own_rng", "interactive_acoustic_labels", "p_source_length_indep", "source_length_cm"),
     **_ignored("area labels (after D-266): off by default (0 points, no label); labels only, no draw; "
                "tests/test_area_labels.py checks the audio and every other label unchanged", "area_label_points"),
+    **_ignored("D-273/D-274: the interactive tube's subglottal load, 'lumped' by default (every case unchanged); "
+               "test_interactive checks that 'airway' keeps the clip's draws and labels", "interactive_subglottal"),
+    **_ignored("D-275, D-278: the loop's load construction, 'causal' by default, which every interactive tube case "
+               "renders with; test_interactive checks the causal load's passivity and instantaneous term", "interactive_load"),
     **_ignored("D-249: the close-vowel tract prior's jitter and minimum area: values only, at defaults that reproduce "
                "every earlier draw; tests/test_d249.py checks the defaults and the opt-in", "vowel_jitter", "tube_min_area_cm2"),
     **_ignored("KL-only draws and the sustained-articulation timing: values only, `kl_*` and "

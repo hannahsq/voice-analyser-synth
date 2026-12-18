@@ -310,23 +310,27 @@ def test_oversampled_loop_matches_on_a_stable_clip_and_needs_its_responses():
 
 
 def test_rolloff_default_removes_an_oscillating_clips_residual():
-    """D-193: a clip that oscillates at Nyquist with the load as it was (D-059's tube clip 1 at train_v2's config, here
-    rebuilt from the same draws) is flagged by `residual_oscillation`, and the default roll-off removes it."""
+    """D-193, D-278: a clip that oscillates at Nyquist with the load as it was (truncated, 16 kHz, no roll-off; D-059's
+    tube clip 1 at train_v2's config, here rebuilt from the same draws) is flagged by `residual_oscillation`; D-193's
+    roll-off removes it, and so does the default since D-278 (the causal load at 32 kHz)."""
     from dataclasses import replace
 
     from voice_analyser_synth.synth import interactive, sampler
 
     cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.5, 1.5),
                   length_cm=(11.0, 11.0), p_length_from_f0=0.0)
+    old_cfg = replace(cfg, interactive_load="truncated", interactive_oversample=1, interactive_z_rolloff_hz=None)
     found = None
     for i in range(12):
-        old = sampler.generate(i, replace(cfg, interactive_z_rolloff_hz=None), seed=5059)
-        unc = sampler.generate(i, replace(cfg, interactive_coupled=False), seed=5059)
+        old = sampler.generate(i, old_cfg, seed=5059)
+        unc = sampler.generate(i, replace(old_cfg, interactive_coupled=False), seed=5059)
         if interactive.residual_oscillation(old.audio, unc.audio) > 0.2:
             found = (i, unc)
             break
     assert found is not None, "no oscillating clip among the first 12 short-tract clips with the old load"
     i, unc = found
+    r7 = sampler.generate(i, replace(old_cfg, interactive_z_rolloff_hz=7000.0), seed=5059)
+    assert interactive.residual_oscillation(r7.audio, unc.audio) <= 0.01
     new = sampler.generate(i, cfg, seed=5059)
     assert interactive.residual_oscillation(new.audio, unc.audio) <= 0.01
 
@@ -369,3 +373,42 @@ def test_sampler_chimera_turbulence_option():
     for k in ("formants", "bandwidths", "f0", "source_h_db40"):
         assert np.array_equal(a.labels[k], b.labels[k], equal_nan=True)
     assert not np.allclose(a.components["voiced"], b.components["voiced"])
+
+
+def test_sampler_airway_subglottal_option():
+    """D-273: the airway load keeps every draw and label of the lumped clip, changes the audio, stays finite at
+    oversample 1 and 2, and records itself in the metadata; an unknown mode is refused."""
+    from dataclasses import replace
+
+    import pytest
+
+    from voice_analyser_synth.synth import sampler
+
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.0, 1.0))
+    a = sampler.generate(0, cfg, seed=5059)
+    b = sampler.generate(0, replace(cfg, interactive_subglottal="airway"), seed=5059)
+    assert "subglottal" not in a.meta["tube"] and b.meta["tube"]["subglottal"]["mode"] == "airway"
+    assert np.array_equal(a.labels["formants"], b.labels["formants"], equal_nan=True)
+    assert np.isfinite(b.audio).all() and not np.allclose(a.audio, b.audio)
+    c = sampler.generate(0, replace(cfg, interactive_subglottal="airway", interactive_oversample=2), seed=5059)
+    assert np.isfinite(c.audio).all() and c.audio.shape == b.audio.shape
+    with pytest.raises(ValueError):
+        sampler.generate(0, replace(cfg, interactive_subglottal="branches"), seed=5059)
+
+
+@pytest.mark.parametrize("vowel", ["A", "i", "u"])
+def test_causal_load_is_passive_and_keeps_the_instantaneous_term(vowel):
+    """D-275: the load built from Re Z keeps z[0], is passive on the loop's grid (the truncated one isn't at Nyquist
+    for /A/ and /u/), and matches the truncated load below 5 kHz to within a few per cent."""
+    shape = tube.build_shape(*tube.STORY_VOWELS[vowel], 17.5)
+    a = it.tract_responses(shape, z_rolloff_hz=None)
+    b = it.tract_responses(shape, z_rolloff_hz=None, load="causal")
+    assert np.isclose(a.z[0], b.z[0]) and np.array_equal(a.h, b.h)
+    zb = np.fft.rfft(b.z, it.N_FFT)
+    assert zb.real.min() > -0.2
+    f = np.fft.rfftfreq(it.N_FFT, 1 / 16000)
+    za = np.fft.rfft(a.z, it.N_FFT)
+    lo = f < 5000
+    assert np.median(np.abs(zb[lo] - za[lo]) / np.abs(za[lo])) < 0.05
+    with pytest.raises(ValueError):
+        it.tract_responses(shape, load="bilinear")

@@ -238,35 +238,58 @@ def subglottal_impedance(s: np.ndarray, sub_scale: float = 1.0, sub_gain: float 
 
 
 def tract_frequency_responses(shape: TubeShape, f_hz: np.ndarray, sub_scale: float | None = 1.0,
-                              sub_gain: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
+                              sub_gain: float = 1.0, sub=None) -> tuple[np.ndarray, np.ndarray]:
     """Load impedance at the glottis (tract input impedance plus subglottal; sub_scale None = no subglottal system)
-    and U_lips / U_glottis, at real frequencies f_hz (Hz)."""
-    s = 2j * np.pi * np.maximum(np.asarray(f_hz, float), 1e-3)
+    and U_lips / U_glottis, at real frequencies f_hz (Hz). sub (D-273): a `branches.Subglottal` airway whose input
+    impedance replaces the lumped resonances (sub_scale and sub_gain then unused, the airway carries its own size);
+    None (default) keeps the lumped load."""
+    f = np.maximum(np.asarray(f_hz, float), 1e-3)
+    s = 2j * np.pi * f
     A, B, C, D = chain_matrix(s, shape)
     zr = _radiation(s, shape.areas[-1])
     den = C * zr + D
     z = (A * zr + B) / den
-    if sub_scale is not None:
+    if sub is not None:
+        from .branches import subglottal_impedance as airway_impedance
+
+        z = z + airway_impedance(f, sub)
+    elif sub_scale is not None:
         z = z + subglottal_impedance(s, sub_scale, sub_gain)
     return z, 1.0 / den
 
 
 def tract_responses(shape: TubeShape, fs: float = 16000.0, sub_scale: float | None = 1.0, n_ir: int = N_IR,
-                    n_fft: int = N_FFT, sub_gain: float = 1.0, z_rolloff_hz: float | None = None) -> TractResponses:
+                    n_fft: int = N_FFT, sub_gain: float = 1.0, z_rolloff_hz: float | None = None, sub=None,
+                    load: str = "truncated") -> TractResponses:
     """Impulse responses from the frequency responses sampled on an n_fft grid up to fs / 2. The tract and
     subglottal responses are causal and decay with their losses, so the periodic inverse transform is the
     (band-limited) impulse response to within its decay over n_fft samples. z_rolloff_hz (D-191): a raised-cosine
     window on the load impedance from this frequency to zero at Nyquist, before the inverse transform (None: none). The
     truncated discrete load can be non-passive at Nyquist (Σ z[k] (-1)^k < 0), which makes the coupled loop in `_render`
-    oscillate there; `h` isn't in the loop and is never windowed."""
+    oscillate there; `h` isn't in the loop and is never windowed. sub (D-273): a `branches.Subglottal` airway in place of
+    the lumped subglottal load (`tract_frequency_responses`). load (D-275): "truncated" (default, every set before) is
+    the inverse transform above; Im Z at Nyquist isn't zero, so the band-limited response has a negative-time part that
+    the periodic transform wraps to the buffer's end and n_ir discards, which is what makes the truncated load
+    non-passive there. "causal" builds the load from Re Z alone (the even part, folded onto positive time: the discrete
+    Hilbert construction), so it is causal with Re Z kept exactly (passive) and the same z[0]."""
+    if load not in ("truncated", "causal"):
+        raise ValueError(f"load: {load!r} (truncated or causal)")
     f = np.fft.rfftfreq(n_fft, 1.0 / fs)
-    zf, hf = tract_frequency_responses(shape, f, sub_scale, sub_gain)
+    zf, hf = tract_frequency_responses(shape, f, sub_scale, sub_gain, sub)
     # the Nyquist bin of a real sequence must be real: use its real part
     zf[-1], hf[-1] = zf[-1].real, hf[-1].real
     if z_rolloff_hz is not None:
         x = np.clip((f - z_rolloff_hz) / (fs / 2 - z_rolloff_hz), 0.0, 1.0)
         zf = zf * 0.5 * (1.0 + np.cos(np.pi * x))
-    return TractResponses(np.fft.irfft(zf, n_fft)[:n_ir].copy(), np.fft.irfft(hf, n_fft)[:n_ir].copy())
+    if load == "causal":
+        e = np.fft.irfft(zf.real, n_fft)
+        z = np.zeros(n_fft)
+        z[0] = e[0]
+        z[1:n_fft // 2] = 2.0 * e[1:n_fft // 2]
+        z[n_fft // 2] = e[n_fft // 2]
+    else:
+        z = np.fft.irfft(zf, n_fft)
+    return TractResponses(z[:n_ir].copy(), np.fft.irfft(hf, n_fft)[:n_ir].copy())
 
 
 @njit(cache=True)

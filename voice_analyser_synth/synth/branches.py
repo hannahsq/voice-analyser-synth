@@ -57,16 +57,62 @@ class Subglottal:
     perimeter_factor: float = SUBGLOTTAL_PERIMETER
     lung_r: float = LUNG_R
     lung_fc_hz: float = LUNG_FC_HZ
+    # D-273: yielding walls (None = rigid, as KL has always used): mass per unit area (g/cm^2), the wall's resonance
+    # (Hz) and its damping coefficient b / 2m (1/s) at the glottis end and the lung end (geometric in between)
+    wall_m: float | None = None
+    wall_fw_hz: float = 50.0
+    wall_d0: float = 500.0
+    wall_d1: float = 2500.0
+
+    def wall(self):
+        """(mass, resistance, stiffness) per unit area per section for `chain_matrix`, or None (rigid)."""
+        if self.wall_m is None:
+            return None
+        n = len(self.areas)
+        d = self.wall_d0 * (self.wall_d1 / self.wall_d0) ** (np.arange(n) / max(n - 1, 1))
+        m = np.full(n, self.wall_m)
+        return m, 2.0 * m * d, m * (2.0 * np.pi * self.wall_fw_hz) ** 2
 
 
-def subglottal(length_cm: float, dx: float, rng: np.random.Generator | None = None) -> Subglottal:
+@dataclass(frozen=True)
+class AirwayPreset:
+    """Geometry and walls of the subglottal airway at Story's speaker's size (D-273)."""
+    trachea_cm: float
+    bronchi_cm: float
+    expansion: float
+    perimeter_factor: float
+    wall_m: float | None
+    wall_fw_hz: float = 50.0
+    wall_d0: float = 500.0
+    wall_d1: float = 2500.0
+    wall_m_sd: float = 0.0  # per-speaker log-normal jitter of the wall mass
+    lung_r: float = LUNG_R  # D-274: the lung end's reflection magnitude above LUNG_FC_HZ
+
+
+RIGID = AirwayPreset(TRACHEA_CM, BRONCHI_CM, BRONCHI_EXPANSION, SUBGLOTTAL_PERIMETER, None)
+# D-274: yielding walls and a more reflective lung end, fitted to Ishizaka et al. (1976) and Ho et al. (2011). NOT
+# adopted: every band, the pattern, passivity and the render check pass, but the impulse-response tail criterion
+# misses (wrapped pre-ringing, D-191's mechanism). Used only with interactive_subglottal="airway" (off by default)
+AIRWAY_DX = 0.5
+AIRWAY = AirwayPreset(trachea_cm=12.98, bronchi_cm=8.349, expansion=3.0, perimeter_factor=3.0, wall_m=0.369,
+                      wall_fw_hz=100.0, wall_d0=1000.0, wall_d1=3604.0, wall_m_sd=0.15, lung_r=0.6918)
+
+
+def subglottal(length_cm: float, dx: float, rng: np.random.Generator | None = None,
+               preset: AirwayPreset = RIGID) -> Subglottal:
     """The subglottal system for a speaker whose neutral tract is length_cm, scaled with it (lengths by size, areas by
-    size^2), with per-speaker jitter (length sd 5 %, area sd 10 %) when rng is given."""
+    size^2), with per-speaker jitter (length sd 5 %, area sd 10 %; with walls, the wall mass by preset.wall_m_sd) when
+    rng is given. The default preset is KL's rigid airway, drawn exactly as before."""
     k = _size(length_cm)
     lk, ak = (np.exp(rng.normal(0.0, 0.05)), np.exp(rng.normal(0.0, 0.1))) if rng is not None else (1.0, 1.0)
-    nt, nb = max(1, round(TRACHEA_CM * k * lk / dx)), max(1, round(BRONCHI_CM * k * lk / dx))
+    nt, nb = max(1, round(preset.trachea_cm * k * lk / dx)), max(1, round(preset.bronchi_cm * k * lk / dx))
     a0 = TRACHEA_AREA_CM2 * k * k * ak
-    return Subglottal(np.r_[np.full(nt, a0), a0 * BRONCHI_EXPANSION ** (np.arange(1, nb + 1) / nb)], dx)
+    areas = np.r_[np.full(nt, a0), a0 * preset.expansion ** (np.arange(1, nb + 1) / nb)]
+    if preset.wall_m is None:
+        return Subglottal(areas, dx, preset.perimeter_factor, lung_r=preset.lung_r)
+    mk = np.exp(rng.normal(0.0, preset.wall_m_sd)) if rng is not None and preset.wall_m_sd > 0 else 1.0
+    return Subglottal(areas, dx, preset.perimeter_factor, lung_r=preset.lung_r, wall_m=preset.wall_m * mk,
+                      wall_fw_hz=preset.wall_fw_hz, wall_d0=preset.wall_d0, wall_d1=preset.wall_d1)
 
 
 def lung_reflection(f_hz: np.ndarray, sub: Subglottal) -> np.ndarray:
@@ -78,8 +124,9 @@ def lung_reflection(f_hz: np.ndarray, sub: Subglottal) -> np.ndarray:
 def subglottal_impedance(f_hz: np.ndarray, sub: Subglottal) -> np.ndarray:
     """Input impedance looking down from the glottis (dyn s / cm^5)."""
     s = 2j * np.pi * np.asarray(f_hz, float)
+    w = sub.wall()
     A, B, C, D = chain_matrix(s, TubeShape(sub.areas, np.full(len(sub.areas), sub.dx), sub.perimeter_factor),
-                              walls=False)
+                              walls=w is not None, wall=w)
     R = lung_reflection(f_hz, sub)
     zl = RHO * C_CM_S / sub.areas[-1] * (1 + R) / (1 - R)
     return (A * zl + B) / (C * zl + D)
