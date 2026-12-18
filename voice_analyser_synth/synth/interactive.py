@@ -260,7 +260,7 @@ def tract_frequency_responses(shape: TubeShape, f_hz: np.ndarray, sub_scale: flo
 
 def tract_responses(shape: TubeShape, fs: float = 16000.0, sub_scale: float | None = 1.0, n_ir: int = N_IR,
                     n_fft: int = N_FFT, sub_gain: float = 1.0, z_rolloff_hz: float | None = None, sub=None,
-                    load: str = "truncated") -> TractResponses:
+                    load: str = "truncated", spectrum: tuple[np.ndarray, np.ndarray] | None = None) -> TractResponses:
     """Impulse responses from the frequency responses sampled on an n_fft grid up to fs / 2. The tract and
     subglottal responses are causal and decay with their losses, so the periodic inverse transform is the
     (band-limited) impulse response to within its decay over n_fft samples. z_rolloff_hz (D-191): a raised-cosine
@@ -271,11 +271,18 @@ def tract_responses(shape: TubeShape, fs: float = 16000.0, sub_scale: float | No
     the inverse transform above; Im Z at Nyquist isn't zero, so the band-limited response has a negative-time part that
     the periodic transform wraps to the buffer's end and n_ir discards, which is what makes the truncated load
     non-passive there. "causal" builds the load from Re Z alone (the even part, folded onto positive time: the discrete
-    Hilbert construction), so it is causal with Re Z kept exactly (passive) and the same z[0]."""
+    Hilbert construction), so it is causal with Re Z kept exactly (passive) and the same z[0]. spectrum: (z, h) already
+    computed on this call's grid (`tract_frequency_responses` at np.fft.rfftfreq(n_fft, 1 / fs)), used in place of
+    computing them (copied, not changed); see `tract_responses_oversampled`."""
     if load not in ("truncated", "causal"):
         raise ValueError(f"load: {load!r} (truncated or causal)")
     f = np.fft.rfftfreq(n_fft, 1.0 / fs)
-    zf, hf = tract_frequency_responses(shape, f, sub_scale, sub_gain, sub)
+    if spectrum is None:
+        zf, hf = tract_frequency_responses(shape, f, sub_scale, sub_gain, sub)
+    else:
+        zf, hf = (np.array(x, complex) for x in spectrum)
+        if zf.shape != f.shape or hf.shape != f.shape:
+            raise ValueError(f"spectrum: {zf.shape} and {hf.shape} points for a grid of {f.shape[0]}")
     # the Nyquist bin of a real sequence must be real: use its real part
     zf[-1], hf[-1] = zf[-1].real, hf[-1].real
     if z_rolloff_hz is not None:
@@ -290,6 +297,23 @@ def tract_responses(shape: TubeShape, fs: float = 16000.0, sub_scale: float | No
     else:
         z = np.fft.irfft(zf, n_fft)
     return TractResponses(z[:n_ir].copy(), np.fft.irfft(hf, n_fft)[:n_ir].copy())
+
+
+def tract_responses_oversampled(shape: TubeShape, oversample: int, fs: float = 16000.0, sub_scale: float | None = 1.0,
+                                n_ir: int = N_IR, n_fft: int = N_FFT, sub_gain: float = 1.0,
+                                z_rolloff_hz: float | None = None, sub=None, load: str = "truncated") -> TractResponses:
+    """`tract_responses` at fs with `os` at oversample x fs (n_ir and n_fft scaled by it: the same duration and
+    frequency spacing), from one frequency-response computation: the fs grid is the first n_fft / 2 + 1 points of the
+    oversampled one, so its spectrum is that one's first part, value for value. The same result as two separate
+    calls, at about two thirds of the cost at oversample 2."""
+    m = int(oversample)
+    f_os = np.fft.rfftfreq(n_fft * m, 1.0 / (fs * m))
+    zf, hf = tract_frequency_responses(shape, f_os, sub_scale, sub_gain, sub)
+    nb = n_fft // 2 + 1
+    kw = dict(sub_scale=sub_scale, sub_gain=sub_gain, z_rolloff_hz=z_rolloff_hz, sub=sub, load=load)
+    r = tract_responses(shape, fs, n_ir=n_ir, n_fft=n_fft, spectrum=(zf[:nb], hf[:nb]), **kw)
+    r.os = tract_responses(shape, fs * m, n_ir=n_ir * m, n_fft=n_fft * m, spectrum=(zf, hf), **kw)
+    return r
 
 
 @njit(cache=True)

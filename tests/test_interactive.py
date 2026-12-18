@@ -412,3 +412,25 @@ def test_causal_load_is_passive_and_keeps_the_instantaneous_term(vowel):
     assert np.median(np.abs(zb[lo] - za[lo]) / np.abs(za[lo])) < 0.05
     with pytest.raises(ValueError):
         it.tract_responses(shape, load="bilinear")
+
+@pytest.mark.parametrize("vowel", ["A", "i", "u"])
+def test_oversampled_responses_from_one_spectrum_match_two_calls(vowel):
+    """`tract_responses_oversampled` builds the 16 kHz responses and their `os` from one frequency-response
+    computation; the result is the two separate `tract_responses` calls' exactly, for both loads, with and without
+    the roll-off, with the lumped load and the airway, at oversample 2 and 4."""
+    from voice_analyser_synth.synth import branches
+
+    shape = tube.build_shape(*tube.STORY_VOWELS[vowel], 17.5)
+    airway = branches.subglottal(17.5, branches.AIRWAY_DX, np.random.default_rng(0), branches.AIRWAY)
+    for m in (2, 4):
+        for load in ("truncated", "causal"):
+            for ro in (None, 7000.0):
+                for sub in (None, airway):
+                    kw = dict(sub_scale=1.1, sub_gain=1.3, z_rolloff_hz=ro, sub=sub, load=load)
+                    one = it.tract_responses_oversampled(shape, m, FS, **kw)
+                    lo = it.tract_responses(shape, FS, **kw)
+                    hi = it.tract_responses(shape, FS * m, n_ir=it.N_IR * m, n_fft=it.N_FFT * m, **kw)
+                    for a, b in ((one.z, lo.z), (one.h, lo.h), (one.os.z, hi.z), (one.os.h, hi.h)):
+                        assert np.array_equal(a, b)
+    with pytest.raises(ValueError):
+        it.tract_responses(shape, FS, spectrum=(np.zeros(10, complex), np.zeros(10, complex)))

@@ -533,13 +533,14 @@ def _interactive_tract(spk, drawn, tt, widths, n, glottis, sub_gain, z_rolloff_h
                     f[:k], b[:k] = pf[:k], pb[:k]
                 except RuntimeError:  # rare: this keyframe's labels stay NaN (masked in the loss)
                     pass
-        r = interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
-                                               z_rolloff_hz=z_rolloff_hz, sub=sub, load=load)
-        if oversample > 1:  # D-192: the loop's responses at oversample x FS (same duration and frequency spacing)
-            r.os = interactive_source.tract_responses(shape, FS * oversample, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
-                                                      n_ir=interactive_source.N_IR * oversample,
-                                                      n_fft=interactive_source.N_FFT * oversample, z_rolloff_hz=z_rolloff_hz,
-                                                      sub=sub, load=load)
+        if oversample > 1:  # D-192: the loop's responses at oversample x FS (same duration and frequency spacing),
+            # from one frequency-response computation (the FS grid is the oversampled grid's first part)
+            r = interactive_source.tract_responses_oversampled(shape, oversample, FS, sub_scale=glottis.sub_scale,
+                                                               sub_gain=sub_gain, z_rolloff_hz=z_rolloff_hz, sub=sub,
+                                                               load=load)
+        else:
+            r = interactive_source.tract_responses(shape, FS, sub_scale=glottis.sub_scale, sub_gain=sub_gain,
+                                                   z_rolloff_hz=z_rolloff_hz, sub=sub, load=load)
         resp.append(r)
         kf_sh.append(shape)
         kf_f.append(f)
