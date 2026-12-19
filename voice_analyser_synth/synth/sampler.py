@@ -208,8 +208,9 @@ class SynthConfig:
     # D-285: where the interactive tube's glottal area is made. "fs" (every set so far): at 16 kHz, upsampled to the loop's
     # rate by `interactive.render`, so the pulse's content above 8 kHz is aliased before the loop. "loop": at
     # interactive_oversample x 16 kHz (`interactive.synthesize` area_rate), the labels its every m-th sample; no draw.
-    # Not adopted: D-285 did not meet its rules (the inter-harmonic measure can't see stationary aliasing that lands
-    # on harmonics; the weak harmonics of fast glides move), though it lowers the visible aliasing by about 13 dB
+    # Adopted as available by D-286 (D-285's own rules missed it: its measure couldn't see aliasing on harmonics):
+    # against a render with the area band-limited to the loop's Nyquist, "loop" has 10-13 dB less aliasing error at
+    # 4-7 kHz and harmonic levels closer on 97-99 % of clips. Still "fs" by default: using it for sets is a set decision
     interactive_area_rate: str = "fs"
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
