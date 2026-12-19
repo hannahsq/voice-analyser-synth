@@ -205,6 +205,12 @@ class SynthConfig:
     # 16 kHz). 2, the default since D-278 with the causal load (D-276/D-277: the speech band converges with the rate,
     # and 32 kHz removes most of the 16 kHz loop's tilt); 1 reproduces earlier sets; no draw
     interactive_oversample: int = 2
+    # D-285: where the interactive tube's glottal area is made. "fs" (every set so far): at 16 kHz, upsampled to the loop's
+    # rate by `interactive.render`, so the pulse's content above 8 kHz is aliased before the loop. "loop": at
+    # interactive_oversample x 16 kHz (`interactive.synthesize` area_rate), the labels its every m-th sample; no draw.
+    # Not adopted: D-285 did not meet its rules (the inter-harmonic measure can't see stationary aliasing that lands
+    # on harmonics; the weak harmonics of fast glides move), though it lowers the visible aliasing by about 13 dB
+    interactive_area_rate: str = "fs"
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
     # reproduces earlier sets
@@ -1104,6 +1110,7 @@ def generate(index: int, cfg: SynthConfig | None = None, seed: int = 0, keep_com
                                               whisper_tilt_db_oct=cfg.whisper_tilt_db_oct,
                                               whisper_level=cfg.whisper_level, chimera=chimera,
                                               oversample=cfg.interactive_oversample, glottal_noise=g_noise,
+                                              area_rate=cfg.interactive_area_rate,
                                               lf_factors=lf_f, area_out=area_out)
     else:
         turb = None  # D-197

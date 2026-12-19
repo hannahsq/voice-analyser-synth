@@ -103,7 +103,8 @@ def _smoothstep(e0, e1, x):
 
 
 @njit(cache=True)
-def _run(f0, dp, fs, amp, abduction, chink, oq0, skew, sharp, effort, jitter, shimmer, drift_cents, g_cyc, g_drift):
+def _run(f0, dp, fs, amp, abduction, chink, oq0, skew, sharp, effort, jitter, shimmer, drift_cents, g_cyc, g_drift,
+         drift_block=32):
     n = len(f0)
     area, voicing, phase_out = np.empty(n), np.empty(n), np.empty(n)
     dp_coef = 1.0 - np.exp(-2.0 * np.pi * 30.0 / fs)
@@ -112,7 +113,7 @@ def _run(f0, dp, fs, amp, abduction, chink, oq0, skew, sharp, effort, jitter, sh
     thr = THRESHOLD_CMH2O * CM_H2O
     da = np.empty(3)
     for i in range(3):
-        da[i] = np.exp(-2.0 * np.pi * 0.3 * 3.0 ** i / (fs / 32.0))
+        da[i] = np.exp(-2.0 * np.pi * 0.3 * 3.0 ** i / (fs / drift_block))
     dy = np.zeros(3)
     phase, cyc_amp, cyc_scale, k_cyc, k_drift = 0.0, 1.0, 1.0, 0, 0
     pitch, drift_counter = 1.0, 0
@@ -122,7 +123,7 @@ def _run(f0, dp, fs, amp, abduction, chink, oq0, skew, sharp, effort, jitter, sh
         dp_sm += dp_coef * (dp[t] - dp_sm)
         drift_counter -= 1
         if drift_counter <= 0:  # Drift(fs / 32, 0.3 Hz): three one-pole bands at 0.3, 0.9, 2.7 Hz
-            drift_counter = 32
+            drift_counter = drift_block
             s = 0.0
             for i in range(3):
                 dy[i] = da[i] * dy[i] + np.sqrt(1.0 - da[i] * da[i]) * g_drift[k_drift, i]
@@ -146,18 +147,22 @@ def _run(f0, dp, fs, amp, abduction, chink, oq0, skew, sharp, effort, jitter, sh
     return area, voicing, phase_out
 
 
-def area_track(f0_hz: np.ndarray, dp: np.ndarray | float, src: ChimeraSource, fs: float = 16000.0, seed: int = 0
-               ) -> dict:
+def area_track(f0_hz: np.ndarray, dp: np.ndarray | float, src: ChimeraSource, fs: float = 16000.0, seed: int = 0,
+               rate: int = 1) -> dict:
     """Glottal area per sample (cm^2) from a per-sample f0 (Hz) and the pressure the voicing gate reads (dyn/cm^2,
-    per sample or one value). Returns `area`, `voicing` (the gate, 0-1) and `phase` (cycle phase, 0-1)."""
+    per sample or one value). Returns `area`, `voicing` (the gate, 0-1) and `phase` (cycle phase, 0-1). rate (D-285):
+    f0 and dp are given at rate x fs (every rate-th sample on the fs grid) and the track runs there; the draws are the
+    same as at fs (their counts from the fs grid) and the drift keeps its time scale (blocks of 32 x rate samples)."""
+    r = int(rate)
     f0 = np.asarray(f0_hz, float)
     n = len(f0)
     dpa = np.broadcast_to(np.asarray(dp, float), (n,)).astype(float)
     rng = np.random.default_rng(seed)
-    n_cyc = int(np.sum(f0) / fs * 1.5) + 16
+    n_fs = -(-n // r)  # samples on the fs grid
+    n_cyc = int(np.sum(f0[::r]) / fs * 1.5) + 16
     g_cyc = rng.standard_normal((n_cyc, 2))
-    g_drift = rng.standard_normal((n // 32 + 2, 3))
-    area, voicing, phase = _run(f0, dpa, float(fs), src.amplitude, src.abduction, src.chink, src.open_quotient,
+    g_drift = rng.standard_normal((n_fs // 32 + 2, 3))
+    area, voicing, phase = _run(f0, dpa, float(fs) * r, src.amplitude, src.abduction, src.chink, src.open_quotient,
                                 src.skew, src.closure_sharpness, src.effort, src.jitter, src.shimmer, src.drift,
-                                g_cyc, g_drift)
+                                g_cyc, g_drift, 32 * r)
     return {"area": area, "voicing": voicing, "phase": phase}

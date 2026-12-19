@@ -356,6 +356,9 @@ IGNORED_FIELDS = {
     **_ignored("D-280: the piriform fossae on the interactive tube, off by default (every case unchanged); "
                "test_interactive checks the option keeps the clip's draws and the branch's zero and poles",
                "interactive_piriform"),
+    **_ignored("D-285: where the interactive tube's glottal area is made, 'fs' by default (every case unchanged); "
+               "test_interactive checks 'loop' keeps the clip's draws, its labels on the fs grid and its finite audio",
+               "interactive_area_rate"),
     **_ignored("D-275, D-278: the loop's load construction, 'causal' by default, which every interactive tube case "
                "renders with; test_interactive checks the causal load's passivity and instantaneous term", "interactive_load"),
     **_ignored("D-249: the close-vowel tract prior's jitter and minimum area: values only, at defaults that reproduce "

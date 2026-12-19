@@ -402,7 +402,8 @@ def _convolve_tv(x, h, block, w, ctrl):
 
 def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: np.ndarray, block_w: np.ndarray,
            glottis: Glottis, ctrl: int = 16, fs: float = 16000.0, coupled: bool = True,
-           p_lung: np.ndarray | None = None, oversample: int = 1, glottal_noise: tuple | None = None) -> dict[str, np.ndarray]:
+           p_lung: np.ndarray | None = None, oversample: int = 1, glottal_noise: tuple | None = None,
+           area_at_loop_rate: bool = False) -> dict[str, np.ndarray]:
     """Glottal flow and radiated pressure for a glottal area waveform (cm^2 per sample) through a tract that moves
     between `responses` (one per articulatory target): control block b uses target block_target[b], blended
     towards the next by block_w[b]. coupled=False drops the load (flow set by the glottis and lung pressure alone),
@@ -412,9 +413,11 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
     0), the lung pressure held, control blocks of m * ctrl samples; flow, lip flow and pressure come back at fs through
     `resample_poly` (the pressure, a difference over steps m times shorter, scaled by m). 'flow_os' is the loop's flow
     at m * fs. glottal_noise (D-194): (gain, seed) for CHIMERA's glottal turbulence (`_render`; as `kl.render`'s, the
-    gain normalised as CHIMERA's to a 96 kHz reference, the noise drawn at the loop's rate); None (default) for none."""
+    gain normalised as CHIMERA's to a 96 kHz reference, the noise drawn at the loop's rate); None (default) for none.
+    area_at_loop_rate (D-285): area_cm2 is already at oversample x fs (`glottal_area_track` rate), taken as is
+    (clipped at 0) instead of upsampled; the outputs are still at fs."""
     m = int(oversample)
-    n = len(area_cm2)
+    n = len(area_cm2) // m if area_at_loop_rate else len(area_cm2)
     rs = responses if m == 1 else [r.os for r in responses]
     if m > 1 and any(r is None for r in rs):
         raise ValueError("oversample > 1 needs each response's `os` (tract_responses at the oversampled rate)")
@@ -425,8 +428,8 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
     if m > 1:
         from scipy.signal import resample_poly
 
-        a = np.maximum(resample_poly(a, m, 1)[: n * m], 0.0)
-        pl = np.repeat(pl, m)
+        a = np.maximum(a[: n * m], 0.0) if area_at_loop_rate else np.maximum(resample_poly(a, m, 1)[: n * m], 0.0)
+        pl = np.repeat(pl[:n], m)
     fs_in = float(fs) * m
     if glottal_noise is None:
         noise_w, noise_par = np.zeros(0), np.zeros(3)
@@ -442,34 +445,47 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
             "pressure": resample_poly(np.diff(ul, prepend=0.0), 1, m)[:n] * m, "flow_os": ug}
 
 
+def _per_sample_rate(ctrl_values: np.ndarray, rate: int) -> np.ndarray:
+    """`voice._per_sample` onto rate x fs (D-285): linear between control points, every rate-th sample the fs one."""
+    from .voice import CTRL
+
+    c = len(ctrl_values) - 1
+    return np.interp(np.arange(c * CTRL * rate) / (CTRL * rate), np.arange(c + 1), ctrl_values)
+
+
 def glottal_area_track(traj, glottis: Glottis, sq: float | None, rng: np.random.Generator, jitter: float = 0.0,
                        shimmer_db: float = 0.0, fs: float = 16000.0, closure: float = 1.0, ret: bool = False,
-                       lf_factors: tuple[float, float, float] | None = None, lf_legacy: bool = False) -> dict:
+                       lf_factors: tuple[float, float, float] | None = None, lf_legacy: bool = False,
+                       rate: int = 1) -> dict:
     """The interactive source's glottal area per sample (`synthesize`; also the KL waveguide's, `kl_set`): the
     Rosenberg pulse at the open quotient of the clip's Rd (LF te), or the LF-derived pulse (sq None), the closed-phase
     gap following it, scaled by the voice envelope; jitter and shimmer per period (drawn here, in that order). Returns
     `area` (cm^2), `pulse` (0-1, for open-phase modulated noise), `va` (the voice envelope per sample), `shimmer`
-    (gain per sample) and `cycles`."""
+    (gain per sample) and `cycles`. rate (D-285): every array at rate x fs, the controls interpolated from their
+    control points onto that grid (every rate-th sample is the fs one), the phase and pulse evaluated there; the
+    jitter and shimmer draws are the same (their count from the fs grid)."""
     from .coupling import gap_from_open_quotient
     from .glottal import open_phase
     from .voice import _glottal_phase, _per_sample
 
-    f0_s = _per_sample(traj.f0)
-    n_periods = int(np.sum(f0_s) / fs * 1.1) + 16
+    r = int(rate)
+    ps = _per_sample if r == 1 else (lambda x: _per_sample_rate(x, r))
+    n_periods = int(np.sum(_per_sample(traj.f0)) / fs * 1.1) + 16
+    f0_s = ps(traj.f0)
     jit = np.exp(rng.normal(0.0, jitter, n_periods)) if jitter > 0 else np.ones(n_periods)
     shim = 10 ** (rng.normal(0.0, shimmer_db, n_periods) / 20) if shimmer_db > 0 else np.ones(n_periods)
-    cycles, period = _glottal_phase(f0_s, jit, float(fs))
+    cycles, period = _glottal_phase(f0_s, jit, float(fs) * r)
     rd = np.round(traj.rd, 2)
     te_tab = {r: open_phase(float(r)) for r in np.unique(rd)}
-    te_s = _per_sample(np.array([te_tab[r] for r in rd]))
+    te_s = ps(np.array([te_tab[x] for x in rd]))
     gap = gap_from_open_quotient(te_s, glottis.gap_offset)
-    va = _per_sample(traj.voice_amp)
+    va = ps(traj.voice_amp)
     va_n = va / va.max() if va.max() > 0 else va
     # sq None: the LF-derived pulse at each sample's Rd; otherwise Rosenberg's at speed quotient sq
     if sq is None:
-        pulse = lf_area_pulse(cycles, _per_sample(rd), glottis, lf_factors, lf_legacy)  # D-199 factors; D-196 legacy
+        pulse = lf_area_pulse(cycles, ps(rd), glottis, lf_factors, lf_legacy)  # D-199 factors; D-196 legacy
     else:
-        pulse = area_pulse(cycles, te_s, sq, 0.0, closure, return_fraction(_per_sample(rd)) if ret else 0.0)
+        pulse = area_pulse(cycles, te_s, sq, 0.0, closure, return_fraction(ps(rd)) if ret else 0.0)
     area = glottis.peak_area_cm2 * (gap + (1.0 - gap) * pulse) * va_n
     return {"area": area, "pulse": pulse, "va": va, "shimmer": shim[period], "cycles": cycles}
 
@@ -481,7 +497,7 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
                asp_tilt_db_oct: float | None = None, whisper_tilt_db_oct: float | None = None,
                whisper_level: str = "as-is", chimera: dict | None = None, oversample: int = 1,
                glottal_noise: tuple | None = None, lf_factors: tuple[float, float, float] | None = None,
-               area_out: dict | None = None) -> dict[str, np.ndarray]:
+               area_out: dict | None = None, area_rate: str = "fs") -> dict[str, np.ndarray]:
     """The components of `voice.synthesize` with the interactive source (same Trajectories; its poles are ignored:
     the tract is `responses`, blended per control block). The area is the Rosenberg pulse at the open quotient of
     the clip's Rd (LF te), the closed-phase gap following it (`coupling.gap_from_open_quotient`), scaled by the
@@ -498,33 +514,44 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
     into the loop (`render` glottal_noise) and replaces the aspiration, as in `kl_set` (D-189); the aspiration's noise
     draw is still made, so the clip's later draws stay. glottal_noise (D-199): (gain, seed) for the turbulence on any pulse,
     replacing the aspiration likewise (chimera["noise"] takes precedence); lf_factors: the LF pulse off Fant's line.
-    area_out (D-211): a dict that receives the glottal area track ("area") and its glottal phase ("cycles"), for labels."""
+    area_out (D-211): a dict that receives the glottal area track ("area") and its glottal phase ("cycles"), for labels.
+    area_rate (D-285): "fs" (default) makes the area at fs and `render` upsamples it to the loop's rate; "loop" makes
+    it at oversample x fs (`glottal_area_track` / CHIMERA's `area_track` rate), so the loop gets the pulse's content
+    up to its own Nyquist; the labels, the noise's modulation pulse and the shimmer are its every oversample-th
+    sample. The draws are the same either way."""
     from scipy.signal import butter, sosfilt
 
     from . import filters
     from .noise import aspiration_component, whisper_component
     from .voice import CTRL, _per_sample
 
+    if area_rate not in ("fs", "loop"):
+        raise ValueError(f"area_rate must be 'fs' or 'loop', not {area_rate!r}")
+    r = int(oversample) if area_rate == "loop" else 1
     n = traj.n_samples
-    src = glottal_area_track(traj, glottis, sq, rng, jitter, shimmer_db, fs, closure, ret, lf_factors)
+    src = glottal_area_track(traj, glottis, sq, rng, jitter, shimmer_db, fs, closure, ret, lf_factors, rate=r)
     if chimera is not None:
         from . import chimera_source
 
         na = len(src["area"])
         va_n = src["va"] / src["va"].max() if src["va"].max() > 0 else src["va"]
-        raw = chimera_source.area_track(_per_sample(traj.f0)[:na], glottis.pressure * va_n[:na], chimera["src"], float(fs),
-                                        seed=int(chimera["seed"]))["area"]
+        f0_c = _per_sample(traj.f0) if r == 1 else _per_sample_rate(traj.f0, r)
+        raw = chimera_source.area_track(f0_c[:na], glottis.pressure * va_n[:na], chimera["src"], float(fs),
+                                        seed=int(chimera["seed"]), rate=r)["area"]
         span = raw.max() - raw.min()
         src = {**src, "area": raw * va_n[:na], "shimmer": np.ones_like(src["shimmer"]),
                "pulse": (raw - raw.min()) / span if span > 0 else np.zeros_like(raw)}
+    area_loop = src["area"]  # at r x fs
+    if r > 1:  # D-285: everything but the loop's area on the fs grid
+        src = {k: np.asarray(v)[::r] for k, v in src.items()}
     area, pulse, va, cycles = src["area"], src["pulse"], src["va"], src["cycles"]
     if area_out is not None:  # D-211: the rendered glottal area (cm^2, per sample), for labels; nothing else changes
         area_out["area"] = np.asarray(area)
         area_out["cycles"] = np.asarray(cycles)  # its glottal phase (the sampler's area labels)
     bt, bw = np.asarray(block_target, np.int64), np.asarray(block_w, float)
     turb = (chimera or {}).get("noise") or glottal_noise
-    out = {"voiced": render(area, responses, bt, bw, glottis, CTRL, fs, coupled, oversample=oversample,
-                            glottal_noise=turb)["pressure"]
+    out = {"voiced": render(area_loop if r > 1 else area, responses, bt, bw, glottis, CTRL, fs, coupled,
+                            oversample=oversample, glottal_noise=turb, area_at_loop_rate=r > 1)["pressure"]
            * src["shimmer"], "cycles": cycles}  # D-192: the loop at oversample x fs; noise stays at fs
     h = np.stack([r.h for r in responses])
     if hnr_db is not None and turb is not None:  # D-194: the turbulence (in "voiced") replaces the aspiration

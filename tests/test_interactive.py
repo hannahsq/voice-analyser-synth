@@ -482,3 +482,62 @@ def test_oversampled_responses_from_one_spectrum_match_two_calls(vowel):
                         assert np.array_equal(a, b)
     with pytest.raises(ValueError):
         it.tract_responses(shape, FS, spectrum=(np.zeros(10, complex), np.zeros(10, complex)))
+
+
+def test_area_rate_option_matches_at_the_fs_grid_and_keeps_the_draws():
+    """D-285: `glottal_area_track` at rate m gives the fs track's values at every m-th sample (stationary f0), the same
+    number of draws (the generator's state after the call), and rate 1 is the default; CHIMERA's `area_track` at rate
+    m draws the same; `render` with the area at the loop's rate is finite and as long; at oversample 1 the option
+    is a no-op."""
+    from voice_analyser_synth.synth import chimera_source, coupling, interactive, voice
+    from voice_analyser_synth.synth.chimera_source import CM_H2O, ChimeraSource
+    from voice_analyser_synth.synth.kl_set import chimera_body_scale
+
+    c = 61
+    e = np.zeros((c, 0))
+    traj = voice.Trajectories(np.full(c, 173.0), np.full(c, 1.2), np.ones(c), np.zeros(c), np.zeros(c), e, e, e, e,
+                              ra_factor=None, source_coefs=None, source_te=None)
+    g = coupling.sample_glottis(np.random.default_rng(3), 15.0)
+    for sq in (0.3, None):
+        a = interactive.glottal_area_track(traj, g, sq, np.random.default_rng(7))
+        b = interactive.glottal_area_track(traj, g, sq, np.random.default_rng(7), rate=2)
+        assert len(b["area"]) == 2 * len(a["area"])
+        assert np.max(np.abs(b["cycles"][::2] - a["cycles"])) < 1e-9
+        assert np.max(np.abs(b["area"][::2] - a["area"])) < 1e-9 * a["area"].max()
+        # with jitter the period boundaries fall on the finer grid: the phase moves by a fraction of a sample
+        r1, r2 = np.random.default_rng(7), np.random.default_rng(7)
+        a = interactive.glottal_area_track(traj, g, sq, r1, jitter=0.01, shimmer_db=0.5)
+        b = interactive.glottal_area_track(traj, g, sq, r2, jitter=0.01, shimmer_db=0.5, rate=2)
+        assert r1.random() == r2.random()  # same draws
+        assert np.max(np.abs(b["cycles"][::2] - a["cycles"])) < 173.0 / 16000.0 / 2
+    src = ChimeraSource.from_voice(g.pressure / CM_H2O, breathiness=0.3, tension=0.5, body_scale=chimera_body_scale(15.0)).steady()
+    n = (c - 1) * voice.CTRL
+    a = chimera_source.area_track(np.full(n, 173.0), g.pressure, src, 16000.0, seed=4)["area"]
+    b = chimera_source.area_track(np.full(2 * n, 173.0), g.pressure, src, 16000.0, seed=4, rate=2)["area"]
+    assert len(b) == 2 * n and np.isfinite(b).all()
+    assert np.corrcoef(a[n // 4:], b[::2][n // 4:])[0, 1] > 0.9  # the same pulse train, not another draw
+    shape = interactive.tract_responses.__globals__["TubeShape"](np.full(40, 3.0), np.full(40, 0.4375))
+    rr = interactive.tract_responses_oversampled(shape, 2, load="causal")
+    area2 = interactive.glottal_area_track(traj, g, 0.3, np.random.default_rng(0), rate=2)["area"]
+    out = interactive.render(area2, [rr], np.zeros(c, np.int64), np.zeros(c), g, oversample=2, area_at_loop_rate=True)
+    assert len(out["pressure"]) == n and np.isfinite(out["pressure"]).all()
+
+
+def test_area_rate_loop_keeps_the_clips_draws_and_labels():
+    """D-285: interactive_area_rate 'loop' keeps the clip's draws and its f0 and formant labels, changes the audio,
+    stays finite; with oversample 1 it is the 'fs' clip exactly."""
+    from dataclasses import replace
+
+    from voice_analyser_synth.synth import sampler
+
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.0, 1.0))
+    for i in range(3):
+        a = sampler.generate(i, cfg, seed=5059)
+        b = sampler.generate(i, replace(cfg, interactive_area_rate="loop"), seed=5059)
+        for k in ("formants", "f0", "voiced"):
+            assert np.array_equal(a.labels[k], b.labels[k], equal_nan=True)
+        assert a.audio.shape == b.audio.shape and np.isfinite(b.audio).all() and not np.allclose(a.audio, b.audio)
+    one = replace(cfg, interactive_oversample=1)
+    a = sampler.generate(0, one, seed=5059)
+    b = sampler.generate(0, replace(one, interactive_area_rate="loop"), seed=5059)
+    assert np.array_equal(a.audio, b.audio)
