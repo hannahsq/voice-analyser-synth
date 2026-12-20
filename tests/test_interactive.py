@@ -530,7 +530,8 @@ def test_area_rate_loop_keeps_the_clips_draws_and_labels():
 
     from voice_analyser_synth.synth import sampler
 
-    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.0, 1.0))
+    cfg = replace(sampler.SynthConfig(), p_tube=1.0, p_interactive=1.0, duration_s=(1.0, 1.0),
+                  interactive_area_rate="fs")  # D-293: 'loop' is the default; compare against 'fs' explicitly
     for i in range(3):
         a = sampler.generate(i, cfg, seed=5059)
         b = sampler.generate(i, replace(cfg, interactive_area_rate="loop"), seed=5059)

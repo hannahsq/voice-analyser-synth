@@ -210,8 +210,9 @@ class SynthConfig:
     # interactive_oversample x 16 kHz (`interactive.synthesize` area_rate), the labels its every m-th sample; no draw.
     # Adopted as available by D-286 (D-285's own rules missed it: its measure couldn't see aliasing on harmonics):
     # against a render with the area band-limited to the loop's Nyquist, "loop" has 10-13 dB less aliasing error at
-    # 4-7 kHz and harmonic levels closer on 97-99 % of clips. Still "fs" by default: using it for sets is a set decision
-    interactive_area_rate: str = "fs"
+    # 4-7 kHz and harmonic levels closer on 97-99 % of clips. The default since voice-analyser D-293 (Hannah's set
+    # decision; no measurable render cost); "fs" reproduces every set rendered before it
+    interactive_area_rate: str = "loop"
     # area return phase on interactive clips (`interactive.area_pulse` ret): an exponential approach to closure with
     # LF's Ta at the clip's Rd, so breathy clips get the steep tilt a gradual closure gives (D-026). No draw; False
     # reproduces earlier sets

@@ -25,7 +25,7 @@
    },
    "meta": "eb3d64cdacc838e08acf6616dc3b0dd3735407ac10ccc028efa43b3d03e65fdb",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_channel": {
    "audio": "63cb607b65224694b3ffd3683ae019db38ef423749f9bacbf2768064e8cd0e42",
@@ -56,7 +56,7 @@
    },
    "meta": "2072918d0e377561c2d0296d1f5c064f939bbc27fa643721a05b2d8e1459a191",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_chimera": {
    "audio": "35bb08f93122ea87c6f19aa86be5870046f0f6acab30e841437a95edbb93d5e5",
@@ -84,7 +84,7 @@
    },
    "meta": "48977b3bcb0e707d29fb3ba0165a861272bfc53055c0441db5d82d6b98cfe244",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_chimera_fitted": {
    "audio": "1b2a47c037f1d9b70fbfb4c9cc7de26f8c18baee9b48d04436ce7b2cfc38f0bf",
@@ -110,7 +110,7 @@
    },
    "meta": "1f72937f24c730e9d6442d1f7fc1ce2b069e01b89475c1c28db97c55c0acc092",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_coupled": {
    "audio": "4619b9f063be166b5464b5c4247b858ad9b7e73eb8647f6c9240487d76b00316",
@@ -136,7 +136,7 @@
    },
    "meta": "85e3176e1142f3c3d13146d9d0908d4d0928688c2259017cb14f59129c578cd3",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_default": {
    "audio": "5561f85ae3a8269913a490e7b03d4d462674587a2a6fba7520c3228cbef205b5",
@@ -162,7 +162,7 @@
    },
    "meta": "141f6139978dbc1aaeddc6c142097f77a9a465478edaf2795324e86e6caacfb1",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_f0_length": {
    "audio": "761e38f9f3cf850ed9dee4cea0aa2740821dd86fc3f3a66e4c0518c726978b95",
@@ -188,7 +188,7 @@
    },
    "meta": "c99364a80d97f2b44488ad3d1c3594ddbcc054d964a994b8c46b79a04c21a6a1",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_fitted_aspiration": {
    "audio": "3ded9e71f03ab6efb64160ba1774982b5e0489c333a24717a32ea724e11ccbd4",
@@ -214,7 +214,7 @@
    },
    "meta": "828ddac2ab2d8541a0aa051544b5318f4a43e15f79337df79b0d5d1113df8466",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_fitted_aspiration_d200": {
    "audio": "e38de44681d0339ee22573eef2cbe62a9e6b82001a418bc0d830260a9f6c2958",
@@ -241,7 +241,7 @@
    },
    "meta": "77e84fb1826e36cd12e2911bced529df9463768517b108abffd41e0898ca6915",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_frication": {
    "audio": "afeefc5047594e15c379549230698074f5059786f7707d37759513b7846c0234",
@@ -268,7 +268,7 @@
    },
    "meta": "5bc6e716457d6f248eb11d0d639042e7649e398a39e26845b1522e90780f1447",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_h_amp": {
    "audio": "606519b69db495bf6dd2843fd0267226db5264b83cb3608021d4e37fe63a8494",
@@ -295,7 +295,7 @@
    },
    "meta": "e824ad7bf53a1fbe13c9a79bf743bdd943ab4f25ea8b0e3a5ca41b22027814ff",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_long": {
    "audio": "1a4151e9e3a0726d61015d73fd82e213ac1d3c029883c3d90e3f2655dd80197f",
@@ -322,7 +322,7 @@
    },
    "meta": "98609917fd98c52de43783741837e2fedc1945c0564303bf3f569fd81940b4f9",
    "n": 48000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_population": {
    "audio": "3ba9bc8a1b19fde518ab4e41ce4c43a454d2a6abe4fe1eb1afb720dbbe770521",
@@ -348,7 +348,7 @@
    },
    "meta": "e50ed68f8684bcc42cb19b240863076a84b4f071c488665c39474184e08eeb6b",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_rosenberg_fitted": {
    "audio": "80233ed5132ca12b13d0875211db2389179dfd20b5e2d8851952cb6381108d18",
@@ -374,7 +374,7 @@
    },
    "meta": "418af43f62aea3dfcb676ee9103260a11d741b51809de917d2db4c0d587b127f",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_short_tract": {
    "audio": "303a26a9dc4e71520859ce014c2b07fc13ae6ffa577181298c2b34ae6e464916",
@@ -400,7 +400,7 @@
    },
    "meta": "659ac5fb4fcc8c90f950e4753bb3051711a9ff1208c23da63f3bb7337f5313d0",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_turbulence": {
    "audio": "5272c8aabf85b4fd17847d01c4f1a4dee5ffa92cc2c12113040c0cfa7171edaa",
@@ -426,7 +426,7 @@
    },
    "meta": "54482ab4b842798e7276a92fc0260ed69fe0d1b15a2e5f5aa456369cad0dd5b3",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_whisper_legacy": {
    "audio": "d4df1bb2e9d214825baadc857524bfc09bbedf7182e8158c630f0c5ce7db19fc",
@@ -454,7 +454,7 @@
    },
    "meta": "eeb2505414a1b87cde92f35fe840f8d1bfe8b23a8adc510a29e479eecdeb6faf",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "cascade_whisper_tilt": {
    "audio": "6c29f0cbf1bab7623db517457cde461004b9b7bc5fc0e87ebd654f65217d68ad",
@@ -481,7 +481,7 @@
    },
    "meta": "3c341f042217c300d7d91755b7da63fb020275198741a25aab8989ea2cca2f65",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_area_return": {
    "audio": "23d92fb407a1704b06c66ac78361cb60a5074b0db8f65e4ba2600b575f12f603",
@@ -508,7 +508,7 @@
    },
    "meta": "44920299ba39078769c0200f05042456167c82c041d9ceac28c9dda792953752",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_chimera": {
    "audio": "e8a51d0badbdfc9f22b620d1137ac5a03407bc7c9e76d41df8ae63a6c2d384f5",
@@ -535,7 +535,7 @@
    },
    "meta": "fb82daf7434776b596367fd6ebd8990051601f4560fcf249b26cc15abe89d132",
    "n": 24000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_chimera_classic": {
    "audio": "d0789da203dcd5869ade85334a74404e2ff811be05be01847acc99ad2b0b02a4",
@@ -562,7 +562,7 @@
    },
    "meta": "ee2cb0bb525b22f845c88040ad28bac42d471b8a510ca05d4f3b404f6320393f",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_default": {
    "audio": "6e4efda02fb97e47a49f56d6ea2670f27768056550abb4eba08eb226b8318b9f",
@@ -589,7 +589,7 @@
    },
    "meta": "045e7af6b042f89704c07af2def46a0b67c0b355aa387a230f49c94a74d2499f",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_lf_legacy": {
    "audio": "b7769628dd29ed503e96efbf549471a8d679a06e0f88c0afee0725046871f6f4",
@@ -616,7 +616,7 @@
    },
    "meta": "6c7ac6bb39459dfac05c68b084b2c49228ea55429235dc7aa086d73262f49354",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_lf_offline_turbulence": {
    "audio": "df3394d6b3d25d15538659fcc3efc0a5cbd303ac381c0d6d26b01d3734fa4ba3",
@@ -644,7 +644,7 @@
    },
    "meta": "a50234494da3cf90055e1d4b6026b859bde2908ead6f5f57fb303414315df827",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_long": {
    "audio": "17f5ce49916a6be7ecd9a292cde1d631e119fd5fba2f544091b0f1a0ff26dcfa",
@@ -672,7 +672,7 @@
    },
    "meta": "317881a0ef9b7303aefa1f9e0f64c18b74788fef435044029146f6829a43dab4",
    "n": 24000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "kl_murmur": {
    "audio": "920e4b5b8037705c54079152b4f15fe69e3f0b0611e1791fc662fb2920dd6e2e",
@@ -711,15 +711,15 @@
    },
    "meta": "95de04b128ce0c7a504442d5fc69df562abe1f42002e50ccc9aafcfecc28885d",
    "n": 24000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_articulation": {
-   "audio": "b952262a310932dd8da2476cd2d822e451744363eb5f99d4d0b06e5b8bd141f0",
+   "audio": "93c47f12909d6fe1f11017fb19ea7b3271091a0b9fea93fa38651a2b35934ab9",
    "components": {
-    "aspiration": "f5c44606c345b543287d9edea94d5a31efda32a1723082ae09c4a4ac7c37b3d8",
-    "cycles": "3affb1f04d85b81a697efe82436171afee3ac4bd9fec60e5ec609eebf9eaef19",
-    "total": "0b397d898c1f3fc2f0724c6012e9713c390e83d3dc077ea4ae675d5d243adc86",
-    "voiced": "a0d3e1ea80f57d93d790d346780926f0967eaef2eb1966fc310ff7990ecc2994",
+    "aspiration": "1fda17b3d466f96f685a0e05d30f1859065c558e28368420b1d4d676e8aad316",
+    "cycles": "ccd4d0a51bf7c25523de13223ff51ecb5fa19fded4829752e49e64241c4bcc27",
+    "total": "feaa04500d4a6e610abe51c55559498ba1ca066c0fa8b93136068ae80e4b714b",
+    "voiced": "ee7964e07a3a8131f1d687699e8c15de1e3994f2def285aadd269f42bff02d77",
     "whisper": "2b735954d4cee0bb5d37c87f1a009082cad3ea56d1dbe036de74250245c61617"
    },
    "labels": {
@@ -736,18 +736,18 @@
     "voiced": "78da2b15560c5f4f822ab295587a1177d036622822082cc699fdfe48462295f1",
     "whisper": "a10ed9eaaa7a674875784d30860d877fb122fc6b742fa8c794230c41ff5834c8"
    },
-   "meta": "3db3bba5991cc88a9c54a6e5b413a10f1b0ccc023d76880d3c44de99bea0cba0",
+   "meta": "881bb8399956df8199b49062a6242af95d87badda023c8442c052af41b22f338",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_chimera": {
-   "audio": "884a4bc0b9772cf047b58b313102c2550a22503a0748d3dac0e0e578f1847e6a",
+   "audio": "22b0faa1e4e96942f2f649e530abc9a8fcee4a795ccdf9b8a5b0bb67176af576",
    "components": {
-    "aspiration": "b931a8dc6d4838740b16bf73231453ce7aef2e6fdfbbb313f41478048b651931",
-    "cycles": "c38010c7b64b40c7e7e6739dc318c82499ed95d8ca47dc96c87a93cf2997a4e1",
+    "aspiration": "2517394a584c0efc0c17236a32dcd242118679f8e03771254c937dd9b4189545",
+    "cycles": "d3b3ae5cc1c4eddb68b8f1d24b7399371ba9271dd23d7242f4513995e3b89d86",
     "frication": "ef5dedc2c92775950aa80fec7052cf56f95cca1a6ffb20d8cc752cf4f1e13379",
-    "total": "eb8a47b9ce7ba97f431765c8db5c8dfa782da32631323d6c78c2f77281839384",
-    "voiced": "c003cac98b6ff90f3c97de37bb3fada1512e328f61928a6587c6f28dc78f408c"
+    "total": "a9213a05ff18f3f6d782d32cd5eca930ad45ad9d634740056f98a6b6158de4a5",
+    "voiced": "efca954bd04da814d1140fef8cc44c4a2f7bb8be19216ff1fb499f49db3e32c8"
    },
    "labels": {
     "bandwidths": "e35a1f7ff5fd027cd0c9c5302cd3baedd25e32d39147918931c21f6bea305560",
@@ -763,18 +763,18 @@
     "voiced": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "263ace42252f9164d8869037858d5f4a927d67042efa8d7798036690f55be21b",
+   "meta": "9815c8efdeece2f338b02e4dc5cb8381386c3308f9b9644a1365f1abdc818fc3",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_chimera_turb": {
-   "audio": "3e58c54749fddf1a96ab03d62157f9e428310c89c4a93bc5cd692414fb4c02df",
+   "audio": "627892265643e2990823f9259f1fa26efed64239c2b2ccc5c59800a6c0d28cc2",
    "components": {
     "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
-    "cycles": "c38010c7b64b40c7e7e6739dc318c82499ed95d8ca47dc96c87a93cf2997a4e1",
+    "cycles": "d3b3ae5cc1c4eddb68b8f1d24b7399371ba9271dd23d7242f4513995e3b89d86",
     "frication": "ef5dedc2c92775950aa80fec7052cf56f95cca1a6ffb20d8cc752cf4f1e13379",
-    "total": "eb772a63bcabfb505e94222feb06f63fe9d7a2f9d6fa9438e3a8017c33f4b857",
-    "voiced": "3360fe351f2ea180817aec5dba5f68d3ccf0e875ee79e6e4c598fc9c6ef44655"
+    "total": "e912a88355b8fca7db536f60cdc78ac3ba0727a144f0cb53dec4dda0cd4c9e9c",
+    "voiced": "a62e3ed4292382ce13b1882a28b08894e3531907efcf75dfb2e8d0fd13a2a2e5"
    },
    "labels": {
     "bandwidths": "e35a1f7ff5fd027cd0c9c5302cd3baedd25e32d39147918931c21f6bea305560",
@@ -790,17 +790,17 @@
     "voiced": "890ef68cd7ffdc571d3d7da6a9ca297847bf83f4564c929c5cc3bbd3a81fadc1",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "00273f17370a47cdd3bb5e784c81f528506e8c5d0d889ee62c833c9700dbf270",
+   "meta": "0ebcb07d9d1dbe8a3302b6d6f380ff2df4a14bfa49770a83324054e21b38cd25",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_default": {
-   "audio": "b17c11c51ad8831aec69a3a959c1318b99495957ce948961b0ca4355283cbe7c",
+   "audio": "ecfb492f863c6f41c98482ea5772c91d2f177cd4da53ac774e14034d6a8e3490",
    "components": {
-    "aspiration": "de7881e3cf1457d58a26cbc6c1beabd4a20f3e1ffe6207646fa0953c535fb3f2",
-    "cycles": "2589ae9ac08cb2330323001a0f4c8e035996f0b3055c0069d4ec4bc4f3c71d80",
-    "total": "6074b8b75f865e4e25b6a28399b14c3d7819d4dfc03ecccc4ae92e07759cecc9",
-    "voiced": "92087217d8c70ba49f89cb3178c3d2d35a79156fc266b0ec8429e1e22e31c6d5"
+    "aspiration": "9e8ecdef5d028011d81440081574d76e749c55b8d3aeee4728b7c42ea1382299",
+    "cycles": "4d2c00b7f1434e7e23e2adee78845d490e439274e05c7afa32e826b995f05663",
+    "total": "7ba63ec57fb59c55ee57bc43788681ac09fa220afcba0ceff5b51db23e4eed7c",
+    "voiced": "83e0d1da99a9b83df6bed609660cbfbefd3c188da29d5918b4ae8ee3ccab91e5"
    },
    "labels": {
     "bandwidths": "513701710bf4067e0e7106adb78ea9d71c48b78be5ea8f735b040198e52c05a5",
@@ -816,17 +816,17 @@
     "voiced": "78ef0b3a381aaeb4c411194d29d4ff03e350eb2614ff0b315d64798d832d632f",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "daba12a361d762019dcea7861c672d61a54214c22d75f742fb9a295231838d1f",
+   "meta": "2e8e014147da6dc6a46d37dd826b89333f2bd5af85e5684ed4edaa584b0853b3",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_extras": {
-   "audio": "8b6b2a053eec75c0d667dd094cefc54a65e19065e8407175fcee802937ae051e",
+   "audio": "38e88cadca313d4fff8dcc5c64005a3b1c8795382a655c1becac0af64c69c150",
    "components": {
-    "aspiration": "bc74aa9083fe29618aaa21845c37329eab3c30928e350715500a58c3e3c52d13",
-    "cycles": "f91a46bca907637d5754eb432b797cf637bc104bc58d7b92056fb18a31fc91c5",
-    "total": "c595393bb1c2b32a9b9e76bc41f1796873a24be2c6f97192a82b04d005c9cae0",
-    "voiced": "2393ea7ecb83f38f01b8b455f276a0b068da300cd7c3c8fadef290f5d22dc753"
+    "aspiration": "843cfdb8e75f77dc90148ae892baa6132661e5701d7f49b6a8410de0031700dd",
+    "cycles": "32abc75da179e4880d021ad0979e36e77c0f1963780ae0321702c2ceb987c6a9",
+    "total": "4468f3988d52d5c3b007e231edca675b57895b49e9692f8cc71b1a3532feed44",
+    "voiced": "ea2fdb244aa0fb1917cc246660a2e3298942f5c7c72ee917d5a167058c48d134"
    },
    "labels": {
     "bandwidths": "892df55c2dbe44c6e9d8bc35faa5ec2c212e7a489758d4d859b5412b421d525a",
@@ -842,17 +842,17 @@
     "voiced": "a1bc842236e96b834162962e9acd293d6fb8c489a3779f4bbb4a565b628f3859",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "cf7cfb2f982ea19cd8fe1a348b608e3a34d33899f800828704501d482edd934a",
+   "meta": "a8d7dd94319446e4a4ee12c58edbb2b40a7376ff3b27268dc82abcb38489d887",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_lf_offline": {
-   "audio": "e219e9bcf6cbba477cac7e382e6b554829c215696b37d4302cc2fcdb6394b766",
+   "audio": "b16586ed6ff06ef1ea1cdedc50f0e9182d3c9e0e7bb66c006b78de077b311f20",
    "components": {
-    "aspiration": "be85dd4cba8c37ac6abf2ba44e32709e6aec6774457b078415e5715f114527a8",
-    "cycles": "08a80e9dccbc4563d4faad8f812f0fe60701935875b09363ca0955abddf155f2",
-    "total": "ab183f72ebd6feed952dae207c4fe44696488787cf5f1f4daf5789f95de9f23d",
-    "voiced": "a0f4ffc46a4085e7ef873c01d2353358f7dfe4a47ef918b5a38f23183f0a4808",
+    "aspiration": "68ab1813cebaed42c1068e7a194c2dc41daa6951de2909d64181f8f7e9497599",
+    "cycles": "b937b5db29b454f4262dd5b46578b3fad19a7d24a251ca8f7733c40ec2c7730a",
+    "total": "f46ee6fa5897bbc3a6d920bcbb46574050f091130bb5f8173823d314c78ae609",
+    "voiced": "b3854db49cc3f36c2971451dcec7a031681d8705153e0eb810c57b207217b438",
     "whisper": "25483bf5c7e7c053831b298fa4012d2a6ca189909f0f78df4cf59cde29ea5473"
    },
    "labels": {
@@ -869,17 +869,17 @@
     "voiced": "c400bad1c9eed5b7913def4c9cbcaf6a698b57cc579c826c52e19f128a8e4aeb",
     "whisper": "c9eea64d746b642c84fa8430d23b006ea54c59a1f8165e5d146f1692e94c11c2"
    },
-   "meta": "6c160b8783e787d6904b7b1fa2ca89aa2082f45afd61f7c8c4fd7d66a7482559",
+   "meta": "4e17a33f8854ff650d0fdcb338042b8a8c5431f231bac3df669b0c3d7221c0bb",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_long_tract": {
-   "audio": "2e0d12a825f16ec6c20285e9fc5ea8e947a5d7b2e7e5f8bee8860bf08075af03",
+   "audio": "713d290cdc4a054bb969a85a07e23ac8c25dc9a4a09f32dda7493430e5033f14",
    "components": {
-    "aspiration": "d951e25b9ac4f16451c1fe5f56aab1eb433e999a8c51cd786fe80ad71d0b68fa",
-    "cycles": "c40b2942636dd1734f3e0f519183ddf6928275653bfdc5927d045bee09b5b3a0",
-    "total": "774f627533620263118387f64a5d6a8ffdd30126feed17ac6a5f6f922013095a",
-    "voiced": "31498858edcc36f6c0765e49a70a859a29fe01578c3e97663d7928fb0189d91a"
+    "aspiration": "3d84b8c266a419b5785e89d9d16bfb48c9637c4ec8689ca0b044142d30dc99fb",
+    "cycles": "b2739c9ea2fc21939e1f0340f77b0b4a478a8382d5a8742d03bd059c787ce3d9",
+    "total": "9e84eff04447175780c84cec34e9518dcb67768eb1390f422d6267e363375a54",
+    "voiced": "cff604f080cbe0a06239c1a1cf0e053383e1e3a02bfffff2887e47e0411aa264"
    },
    "labels": {
     "bandwidths": "14bf8d26378d6b361f6183e15454663b04b03bc4995c56c9e13098ee07cd6a0c",
@@ -895,9 +895,9 @@
     "voiced": "f38ad30015c45b832c11ccf267d57e13301bad94536a0668acffb998dcb8fb39",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "cdf5e08116ec73be6afa9499ae88c7e1a216cb89d965fc983794b5d4298d5623",
+   "meta": "2fffd982580eb9dfa609ea4b48f912b46eedbd2695c2386b7ac127e43bd99c5d",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_poles_chimera": {
    "audio": "63c0f0e6797181fa87fb7780eb4ad94636519e72dee06c5795e5a05889a976a5",
@@ -923,7 +923,7 @@
    },
    "meta": "6bc3f0e9446cb949e167f084cb6deb1eb87870821dadbdadae1bbd46f2040972",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_poles_fitted_aspiration": {
    "audio": "97ccad3dadf3972e492dc841a595a89f3dab17b385e5c407c940989ee218413f",
@@ -949,7 +949,7 @@
    },
    "meta": "304c83f18966a6c68971ec7114e793625e140170e41bd5c8b4d2088840433216",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_poles_turbulence": {
    "audio": "89ccc5ff8e084bcb8b3bb1645036adb7b3f945b2295985734f93b43a726af09d",
@@ -975,15 +975,15 @@
    },
    "meta": "f0a7fbdfb33b68d5fa5660ff17fe1c1bf4e0d3e5f5d94553e438c1a4884b9598",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_return": {
-   "audio": "88a016be714379277743d9b5d9c767243610c5b0bc9543f9c7f73e8598b19849",
+   "audio": "ba337b2c64b8e7a4663cc0e84acbe334c229a9f5b6a9db8d529e17d6259491f1",
    "components": {
-    "aspiration": "eb19971f8d9f9d818964a25d7575dec74bb95f0fc863d15c6bc3b044756b1c02",
-    "cycles": "474b64574cd9819e9d180585d04f076ed2d2ffd9a84f02cd13a561a7522780a8",
-    "total": "a0dfb4acfd077531a546fe1e9411b183addb294139c185d283ef6f76028d0054",
-    "voiced": "486b6ba15068f19317bad584975088262035863503c3e79dec2be4e326cd7b4b"
+    "aspiration": "67bbe5bbabe7f9cd17a4cd5695d06dd2aa58cdbb6e3d9471df68216784dfa938",
+    "cycles": "c538e05a1443ef1a3a464a9a16066e4cb6e600b57e8c7a61a6a8879a10030deb",
+    "total": "5f121011a7abc60dcb26900e88f128dc20eb835c911fa6e3122112654e9e88e9",
+    "voiced": "6d9b877e25ef4b336eae227bfc208fb2c5345d9367c342c163e96d524a5b4014"
    },
    "labels": {
     "bandwidths": "d80525918487b8cfc6a358d87111c43c0b14e1d50fec2a81ddc41e202e745a2e",
@@ -999,17 +999,17 @@
     "voiced": "4af20abc91fa7f381d6864872d7cc7e7e322a5e7d4ac6f0e21b87a05a796c94f",
     "whisper": "f6d3cdefa34c3495af669e0a2fe332246dcddd14ddf2541f4ceb4303c3c77d56"
    },
-   "meta": "f8d0dfabf984beb22bb21a7848dcfebfd90f005377f526f87db8e65d5ef6215a",
+   "meta": "54d6dec8e8b01c9d0f6547d0c49afeb352939b74bdeee2fa2626de8f61337ff2",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_turbulence_any_pulse": {
-   "audio": "8d40901e836062a79bedc8f5c9ab06156fb035627d4ae98203f7173c9ce43a4a",
+   "audio": "07204b2ff00dfb40f54a46a9c70aeea384d6526a13bb3452db8a1de402646783",
    "components": {
     "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
-    "cycles": "4d8dc63e20f7d619c87ca044c5681ef6e0e087177e93b16e0b65826ed8634a4a",
-    "total": "6d72592f6ca84de5cf6bb0484bce1f9572ceb5829700cd2755003608af9a5b5f",
-    "voiced": "cf2cb276c948b0bb354da116eef28011e42d478f4a2d6b8d1cfcff428b0a0d55",
+    "cycles": "9e9c9d88a08d027e4220bf311b987df10aac5bd52ec74b56ef985f635c71f6ad",
+    "total": "69e73a72d36f58d37f8971fdf6f24acd7c67d00e18424b8b9c4348079578c08d",
+    "voiced": "f78142ff4cdd73b7f8ebbc0d742909a6723a33ecd9ff0f2b8458d0a6b37c075e",
     "whisper": "43392551a46e1935f2e1ebcd0174c31e4db159de010ca953338051475620f1ff"
    },
    "labels": {
@@ -1026,15 +1026,15 @@
     "voiced": "c400bad1c9eed5b7913def4c9cbcaf6a698b57cc579c826c52e19f128a8e4aeb",
     "whisper": "c9eea64d746b642c84fa8430d23b006ea54c59a1f8165e5d146f1692e94c11c2"
    },
-   "meta": "0f62fa4963895865fba7943b2f4e3d12ede3769d1be1336fd2bd75e25d1414f8",
+   "meta": "0749c78da85099cb3be9943a66fa42d5e847e512be2f56027d0e4e068f8e5560",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   },
   "tube_whisper_clip": {
    "audio": "f9ebc5cbff12565ad0c7fd30b2e71b01ac81ad3a5a1a571a5e737b7a4ccbdd54",
    "components": {
     "aspiration": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
-    "cycles": "d3216f0f6323878055058e885fe8c4c570527180ab1d8402491944d742adbb85",
+    "cycles": "809088e7740a7aa325a513a8db6ca090061094ace1a9832f5d215899b829637f",
     "total": "81c27f578e93d5f8fae9ea13a648755cc56161d655be5d83564cc3ea6c499f8c",
     "voiced": "667e38ff2fc4123bbf2c47e90c99d57dde43185a9cc7d7bc591a56e86b0fe333",
     "whisper": "81c27f578e93d5f8fae9ea13a648755cc56161d655be5d83564cc3ea6c499f8c"
@@ -1055,10 +1055,10 @@
    },
    "meta": "26f1b6ee6432243cc02935bff1093c0cb68884884d0fc6fb48385560ff9130d5",
    "n": 16000,
-   "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   }
  },
- "commit": "ac46c09",
+ "commit": "7a62b20",
  "env": {
   "numba": "0.68.0",
   "numpy": "2.5.3",
@@ -1156,7 +1156,12 @@
    "commit": "ac46c09",
    "date": "2026-12-18",
    "reason": "D-278: interactive tube default is the causal load with the coupled loop at 32 kHz and no roll-off (was truncated, 16 kHz, R7); the interactive tube cases change. KL cases change in meta only (new config and Subglottal fields from D-273 to D-275); their audio and labels are unchanged. Cascade and non-interactive tube cases unchanged"
+  },
+  {
+   "commit": "7a62b20",
+   "date": "2026-12-20",
+   "reason": "D-293: interactive tube default makes the glottal area at the loop's rate (interactive_area_rate 'loop', was 'fs'); the interactive tube cases change. Cascade, non-interactive tube and KL cases unchanged"
   }
  ],
- "written": "2026-12-18"
+ "written": "2026-12-20"
 }
