@@ -464,8 +464,8 @@ def test_causal_load_is_passive_and_keeps_the_instantaneous_term(vowel):
 @pytest.mark.parametrize("vowel", ["A", "i", "u"])
 def test_oversampled_responses_from_one_spectrum_match_two_calls(vowel):
     """`tract_responses_oversampled` builds the 16 kHz responses and their `os` from one frequency-response
-    computation; the result is the two separate `tract_responses` calls' exactly, for both loads, with and without
-    the roll-off, with the lumped load and the airway, at oversample 2 and 4."""
+    computation; the result matches two separate `tract_responses` calls to floating-point precision, for both
+    loads, with and without the roll-off, with the lumped load and the airway, at oversample 2 and 4."""
     from voice_analyser_synth.synth import branches
 
     shape = tube.build_shape(*tube.STORY_VOWELS[vowel], 17.5)
@@ -479,7 +479,7 @@ def test_oversampled_responses_from_one_spectrum_match_two_calls(vowel):
                     lo = it.tract_responses(shape, FS, **kw)
                     hi = it.tract_responses(shape, FS * m, n_ir=it.N_IR * m, n_fft=it.N_FFT * m, **kw)
                     for a, b in ((one.z, lo.z), (one.h, lo.h), (one.os.z, hi.z), (one.os.h, hi.h)):
-                        assert np.array_equal(a, b)
+                        np.testing.assert_allclose(a, b, rtol=1e-10, atol=1e-10)
     with pytest.raises(ValueError):
         it.tract_responses(shape, FS, spectrum=(np.zeros(10, complex), np.zeros(10, complex)))
 
@@ -542,3 +542,28 @@ def test_area_rate_loop_keeps_the_clips_draws_and_labels():
     a = sampler.generate(0, one, seed=5059)
     b = sampler.generate(0, replace(one, interactive_area_rate="loop"), seed=5059)
     assert np.array_equal(a.audio, b.audio)
+
+
+@pytest.mark.parametrize("coupled", [False, True])
+@pytest.mark.parametrize("with_noise", [False, True])
+def test_vectorized_history_matches_scalar_render(coupled, with_noise):
+    """Short/startup histories, target changes and turbulence agree with historical tap summation."""
+    rng = np.random.default_rng(123)
+    n, k, ctrl = 177, 33, 8
+    area = rng.uniform(0.0, 0.2, n)
+    area[12:48] = 0.0
+    z, h = rng.normal(0.0, 0.02, (3, k)), rng.normal(0.0, 0.1, (3, k))
+    z[:, 0] = 6.0
+    block = rng.integers(0, 3, (n + ctrl - 1) // ctrl)
+    w = rng.uniform(0.0, 1.0, len(block))
+    noise = rng.uniform(-1.0, 1.0, n) if with_noise else np.zeros(0)
+    noise_par = np.array([1e-5, 0.94, 0.5])
+    args = (area, np.full(n, 8000.0), z, h, block, w, ctrl, 1.0, 0.3, 1.2,
+            it.RHO, it.MU, 32000.0, coupled, noise, noise_par)
+    ref = it._render(*args, False)
+    got = it._render(*args, True)
+    for a, b in zip(got, ref):
+        np.testing.assert_allclose(a, b, rtol=1e-12, atol=1e-10)
+    for x in (area, area.astype(np.float32)[::2]):
+        np.testing.assert_allclose(it._convolve_tv(x, h, block, w, ctrl, True),
+                                   it._convolve_tv(x, h, block, w, ctrl, False), rtol=1e-12, atol=1e-12)

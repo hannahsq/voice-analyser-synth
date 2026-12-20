@@ -25,7 +25,7 @@ import numpy as np
 from numba import njit
 
 from .coupling import SUBGLOTTAL, Glottis
-from .tube import MU, RHO, TubeShape, _radiation, chain_matrix
+from .tube import MU, RHO, TubeShape, _chain_matrix_render, _radiation, chain_matrix
 
 KT = 1.0  # transglottal kinetic pressure coefficient (Bernoulli; Titze 2006 uses about 1)
 N_IR = 1024  # impulse-response length at 16 kHz (64 ms: B1 >= 25 Hz decays by >= 60 dB)
@@ -238,14 +238,18 @@ def subglottal_impedance(s: np.ndarray, sub_scale: float = 1.0, sub_gain: float 
 
 
 def tract_frequency_responses(shape: TubeShape, f_hz: np.ndarray, sub_scale: float | None = 1.0,
-                              sub_gain: float = 1.0, sub=None) -> tuple[np.ndarray, np.ndarray]:
+                              sub_gain: float = 1.0, sub=None, *, compiled: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """Load impedance at the glottis (tract input impedance plus subglottal; sub_scale None = no subglottal system)
     and U_lips / U_glottis, at real frequencies f_hz (Hz). sub (D-273): a `branches.Subglottal` airway whose input
     impedance replaces the lumped resonances (sub_scale and sub_gain then unused, the airway carries its own size);
-    None (default) keeps the lumped load."""
+    None (default) keeps the lumped load. compiled uses the Numba matrix kernel for unbranched tracts."""
     f = np.maximum(np.asarray(f_hz, float), 1e-3)
     s = 2j * np.pi * f
-    A, B, C, D = chain_matrix(s, shape)
+    if compiled and shape.piriform is None:
+        A, B, C, D = _chain_matrix_render(s, np.asarray(shape.areas, float), np.asarray(shape.lengths, float),
+                                          shape.perimeter_factor)
+    else:
+        A, B, C, D = chain_matrix(s, shape)
     zr = _radiation(s, shape.areas[-1])
     den = C * zr + D
     z = (A * zr + B) / den
@@ -304,11 +308,11 @@ def tract_responses_oversampled(shape: TubeShape, oversample: int, fs: float = 1
                                 z_rolloff_hz: float | None = None, sub=None, load: str = "truncated") -> TractResponses:
     """`tract_responses` at fs with `os` at oversample x fs (n_ir and n_fft scaled by it: the same duration and
     frequency spacing), from one frequency-response computation: the fs grid is the first n_fft / 2 + 1 points of the
-    oversampled one, so its spectrum is that one's first part, value for value. The same result as two separate
-    calls, at about two thirds of the cost at oversample 2."""
+    oversampled one, so its spectrum is that one's first part. Uses the compiled chain matrix for unbranched
+    tracts, agreeing with two separate calls to floating-point precision."""
     m = int(oversample)
     f_os = np.fft.rfftfreq(n_fft * m, 1.0 / (fs * m))
-    zf, hf = tract_frequency_responses(shape, f_os, sub_scale, sub_gain, sub)
+    zf, hf = tract_frequency_responses(shape, f_os, sub_scale, sub_gain, sub, compiled=m > 1)
     nb = n_fft // 2 + 1
     kw = dict(sub_scale=sub_scale, sub_gain=sub_gain, z_rolloff_hz=z_rolloff_hz, sub=sub, load=load)
     r = tract_responses(shape, fs, n_ir=n_ir, n_fft=n_fft, spectrum=(zf[:nb], hf[:nb]), **kw)
@@ -317,14 +321,26 @@ def tract_responses_oversampled(shape: TubeShape, oversample: int, fs: float = 1
 
 
 @njit(cache=True)
-def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs, coupled, noise_w, noise_par):
+def _dot_history(coeff, flow, i, start, stop):
+    """Sum x[i-k] * h[k] for start <= k < stop, with h stored in reverse order.
+
+    Both BLAS inputs are contiguous, and only the available history at the beginning is used.
+    """
+    return np.dot(coeff[len(coeff) - stop:len(coeff) - start], flow[i - stop + 1:i - start + 1])
+
+
+@njit(cache=True)
+def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs, coupled, noise_w, noise_par,
+            vectorized=False):
     """Per-sample flow and lip flow. z, h: (T, K) responses per target; block: target index of each control block's
     start, w: (blocks,) weight of the next target (linear between targets). Returns (U_glottis, U_lips).
     Glottal turbulence (len(noise_w) == n; D-194, `kl._run`'s, CHIMERA's): a pressure source in series between the
     glottis and the tract, noise_par[0] (Re^2 - Re_c^2) / (1 + (Re^2 - Re_c^2) / sat) above Re_c 1800 times the white
     noise noise_w through a first-order high-pass (coefficient noise_par[1]) and a second-order low-pass (noise_par[2]),
     Re from the previous sample's flow and this sample's area, its sign the flow's; it adds to the pressure driving the
-    glottis (KL's jump raises the tract side by it, so the tract's load pressure, z * U, is met with it)."""
+    glottis (KL's jump raises the tract side by it, so the tract's load pressure, z * U, is met with it).
+    vectorized uses BLAS reductions for the two history sums in oversampled renders. At the original rate,
+    sum taps in their historical order for bit-for-bit reproducibility of earlier sets."""
     n = len(area)
     K = z.shape[1]
     ug = np.zeros(n)
@@ -342,14 +358,17 @@ def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs
             t1 = min(t0 + 1, z.shape[0] - 1)
             wb = w[b]
             for k in range(K):
-                zc[k] = (1.0 - wb) * z[t0, k] + wb * z[t1, k]
-                hc[k] = (1.0 - wb) * h[t0, k] + wb * h[t1, k]
+                zc[K - 1 - k] = (1.0 - wb) * z[t0, k] + wb * z[t1, k]
+                hc[K - 1 - k] = (1.0 - wb) * h[t0, k] + wb * h[t1, k]
         kmax = min(K, i + 1)
-        hist = 0.0
-        if coupled:
-            for k in range(1, kmax):
-                hist += zc[k] * ug[i - k]
         a = area[i]
+        hist = 0.0
+        if coupled and a > 1e-7:
+            if vectorized:
+                hist = _dot_history(zc, ug, i, 1, kmax)
+            else:
+                for k in range(1, kmax):
+                    hist += zc[K - 1 - k] * ug[i - k]
         prev = ug[i - 1] if i > 0 else 0.0
         pn = 0.0
         if has_noise:
@@ -366,22 +385,26 @@ def _render(area, p_lung, z, h, block, w, ctrl, kt, depth, length_g, rho, mu, fs
         if a > 1e-7:
             inert = rho * depth / a * fs  # inertance times fs (backward difference)
             qa = kt * rho / (2.0 * a * a)
-            qb = 12.0 * mu * depth * length_g * length_g / (a * a * a) + inert + (zc[0] if coupled else 0.0)
+            qb = 12.0 * mu * depth * length_g * length_g / (a * a * a) + inert + (zc[K - 1] if coupled else 0.0)
             c = p_lung[i] + pn - hist + inert * prev
             u = 2.0 * c / (qb + np.sqrt(qb * qb + 4.0 * qa * abs(c)))
         else:
             u = 0.0
         ug[i] = u
-        s = 0.0
-        for k in range(kmax):
-            s += hc[k] * ug[i - k]
-        ul[i] = s
+        if vectorized:
+            ul[i] = _dot_history(hc, ug, i, 0, kmax)
+        else:
+            s = 0.0
+            for k in range(kmax):
+                s += hc[K - 1 - k] * ug[i - k]
+            ul[i] = s
     return ug, ul
 
 
 @njit(cache=True)
-def _convolve_tv(x, h, block, w, ctrl):
+def _convolve_tv(x, h, block, w, ctrl, vectorized=False):
     """x through the blended responses h (T, K) as in `_render` (no feedback): noise sources at the glottis."""
+    x = np.ascontiguousarray(np.asarray(x, dtype=np.float64))
     n = len(x)
     K = h.shape[1]
     y = np.zeros(n)
@@ -392,11 +415,15 @@ def _convolve_tv(x, h, block, w, ctrl):
             t0 = block[b]
             t1 = min(t0 + 1, h.shape[0] - 1)
             for k in range(K):
-                hc[k] = (1.0 - w[b]) * h[t0, k] + w[b] * h[t1, k]
-        s = 0.0
-        for k in range(min(K, i + 1)):
-            s += hc[k] * x[i - k]
-        y[i] = s
+                hc[K - 1 - k] = (1.0 - w[b]) * h[t0, k] + w[b] * h[t1, k]
+        kmax = min(K, i + 1)
+        if vectorized:
+            y[i] = _dot_history(hc, x, i, 0, kmax)
+        else:
+            s = 0.0
+            for k in range(kmax):
+                s += hc[K - 1 - k] * x[i - k]
+            y[i] = s
     return y
 
 
@@ -438,7 +465,7 @@ def render(area_cm2: np.ndarray, responses: list[TractResponses], block_target: 
         noise_par = np.array([float(glottal_noise[0]) * np.sqrt(96000.0 / fs_in), np.exp(-2.0 * np.pi * 300.0 / fs_in),
                               1.0 - np.exp(-2.0 * np.pi * 3500.0 / fs_in)])
     ug, ul = _render(a, pl, z, h, np.asarray(block_target, np.int64), np.asarray(block_w, float),
-                     ctrl * m, KT, glottis.depth_cm, glottis.length_cm, RHO, MU, fs_in, coupled, noise_w, noise_par)
+                     ctrl * m, KT, glottis.depth_cm, glottis.length_cm, RHO, MU, fs_in, coupled, noise_w, noise_par, m > 1)
     if m == 1:
         return {"flow": ug, "lip_flow": ul, "pressure": np.diff(ul, prepend=0.0)}
     return {"flow": resample_poly(ug, 1, m)[:n], "lip_flow": resample_poly(ul, 1, m)[:n],
@@ -561,12 +588,12 @@ def synthesize(traj, responses: list[TractResponses], block_target: np.ndarray, 
         white = rng.standard_normal(n + 1)
         out["aspiration"] = aspiration_component(
             white, 0.25 + 0.75 * pulse, va, out["voiced"], tilt_db_oct=asp_tilt_db_oct,
-            tract=lambda x: _convolve_tv(x, h, bt, bw, CTRL), hnr_db=hnr_db, fs=fs)
+            tract=lambda x: _convolve_tv(x, h, bt, bw, CTRL, oversample > 1), hnr_db=hnr_db, fs=fs)
     wa = _per_sample(traj.whisper_amp)
     if wa.any():
         white = rng.standard_normal(n + 1)
         out["whisper"] = whisper_component(
-            white, wa, tilt_db_oct=whisper_tilt_db_oct, tract=lambda x: _convolve_tv(x, h, bt, bw, CTRL), fs=fs,
+            white, wa, tilt_db_oct=whisper_tilt_db_oct, tract=lambda x: _convolve_tv(x, h, bt, bw, CTRL, oversample > 1), fs=fs,
             level=whisper_level)
     fa = _per_sample(traj.fric_amp)
     if fa.any():

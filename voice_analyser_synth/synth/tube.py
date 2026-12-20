@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 import numpy as np
+from numba import njit
 
 # Story (2005) Table III: neutral diameter function Omega(i) and modes phi1(i), phi2(i), cm, i = 1 (glottis)..44 (lips).
 OMEGA = np.array([
@@ -287,6 +288,45 @@ def chain_matrix(s: np.ndarray, shape: TubeShape, loss: float = 1.0, walls: bool
         a1, b1, c1, d1, a2, b2, c2, d2 = A[0::2], B[0::2], C[0::2], D[0::2], A[1::2], B[1::2], C[1::2], D[1::2]
         A, B, C, D = a1 * a2 + b1 * c2, a1 * b2 + b1 * d2, c1 * a2 + d1 * c2, c1 * b2 + d1 * d2
     return A[0], B[0], C[0], D[0]
+
+
+@njit(cache=True)
+def _chain_matrix_render(s, areas, lengths, perimeter_factor):
+    """The default lossy, soft-wall, unbranched chain_matrix for a real-frequency render grid.
+
+    Work one frequency at a time, sharing the sine and hyperbolic sine factors across the section's
+    cosh and sinh. Multiplying the sections in order avoids allocating frequency-by-section matrices.
+    The result agrees with chain_matrix to floating-point precision. Pole searches and legacy renders
+    keep the original matrix product, which fixes their floating-point results.
+    """
+    a = np.empty(len(s), np.complex128)
+    b = np.empty_like(a)
+    c = np.empty_like(a)
+    d = np.empty_like(a)
+    perim = perimeter_factor * 2.0 * np.sqrt(np.pi * areas)
+    zs = RHO / areas
+    zr = perim / areas**2 * np.sqrt(RHO * MU)
+    ys = areas / (RHO * C_CM_S**2)
+    yr = perim * (ETA - 1) / (RHO * C_CM_S**2) * np.sqrt(LAMBDA_OVER_CP / RHO)
+    for i in range(len(s)):
+        si = s[i]
+        rs = np.sqrt(si)
+        wall = 1.0 / (WALL_B + si * WALL_M + WALL_K / si)
+        A, B, C, D = 1.0 + 0j, 0j, 0j, 1.0 + 0j
+        for j in range(len(areas)):
+            z = si * zs[j] + zr[j] * rs
+            y = si * ys[j] + yr[j] * rs + perim[j] * wall
+            l = lengths[j]
+            g2l2 = z * y * l * l
+            g = np.sqrt(g2l2)
+            cr, sr = np.cosh(g.real), np.sinh(g.real)
+            ci, sn = np.cos(g.imag), np.sin(g.imag)
+            ch = complex(cr * ci, sr * sn)
+            shc = complex(sr * ci, cr * sn) / g if abs(g) > 1e-8 else 1.0 + g2l2 / 6.0
+            sb, sc = z * l * shc, y * l * shc
+            A, B, C, D = A * ch + B * sc, A * sb + B * ch, C * ch + D * sc, C * sb + D * ch
+        a[i], b[i], c[i], d[i] = A, B, C, D
+    return a, b, c, d
 
 
 def _chain_cd(s: np.ndarray, shape: TubeShape, loss: float = 1.0, regular: bool = True) -> tuple[np.ndarray, np.ndarray]:
